@@ -76,7 +76,7 @@
         <header class="brand-gradient text-white px-4 py-3.5 md:px-6 sticky top-0 z-30 shadow-md">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div id="hdrLogo" class="w-11 h-11 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-2xl shrink-0">🏥</div>
+                    <div id="hdrLogo" class="w-11 h-11 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-2xl shrink-0 overflow-hidden">🏥</div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <h1 id="hdrClinicName" class="font-extrabold text-base md:text-lg leading-tight truncate">Shree Clinic</h1>
@@ -221,7 +221,6 @@
             <form onsubmit="savePatient(event)" class="p-5 space-y-3">
                 <input type="hidden" id="editId" />
 
-                <!-- Reception Basic Details -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div><label class="text-[11px] font-bold text-slate-600">દર્દીનું નામ *</label><input type="text" id="pName" required class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
                     <div><label class="text-[11px] font-bold text-slate-600">મોબાઈલ</label><input type="tel" id="pMobile" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
@@ -244,7 +243,6 @@
                 </div>
                 <div><label class="text-[11px] font-bold text-slate-600">તકલીફ (Chief Complaint)</label><input type="text" id="pComplaint" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
 
-                <!-- Doctor Section (Locked for Reception) -->
                 <div id="doctorClinicalSection" class="border-t pt-3 space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-extrabold text-teal-800">🩺 Doctor Cabin (Diagnosis, Prescription & Auto Bill)</span>
@@ -257,7 +255,6 @@
                         <textarea id="pRx" data-doc rows="3" placeholder="દવાઓ, ડોઝ અને સમય..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
                     </div>
 
-                    <!-- Auto Medicine Bill Box -->
                     <div id="medBillBox" class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-extrabold text-emerald-950">🧾 Medicine Bill (Auto Calculation)</span>
@@ -327,9 +324,23 @@
                     <div id="adminAccountsList" class="space-y-2 max-h-52 overflow-y-auto"></div>
                 </div>
                 <form onsubmit="saveSettings(event)" class="space-y-3">
-                    <div class="grid grid-cols-4 gap-2">
-                        <div><label class="text-[11px] font-bold text-slate-600">Logo</label><input type="text" id="sLogo" class="w-full mt-1 px-2 py-2 bg-slate-50 border rounded-xl text-center text-lg" /></div>
-                        <div class="col-span-3"><label class="text-[11px] font-bold text-slate-600">Clinic Name</label><input type="text" id="sClinic" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
+                    <div class="grid grid-cols-4 gap-2 items-start">
+                        <div class="space-y-1">
+                            <label class="text-[11px] font-bold text-slate-600 block">Logo</label>
+                            <div id="sLogoPreview" class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 border flex items-center justify-center text-2xl overflow-hidden">🏥</div>
+                            <input type="text" id="sLogo" placeholder="🏥" oninput="renderLogoBox(document.getElementById('sLogoPreview'), this.value, pendingLogoDataUrl)" class="w-full mt-1 px-2 py-1.5 bg-slate-50 border rounded-xl text-center text-sm" />
+                        </div>
+                        <div class="col-span-3 space-y-2">
+                            <div><label class="text-[11px] font-bold text-slate-600">Clinic Name</label><input type="text" id="sClinic" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold cursor-pointer">
+                                    📷 Upload Logo Photo
+                                    <input type="file" id="sLogoFile" accept="image/*" onchange="handleLogoFileUpload(event, 's')" class="hidden" />
+                                </label>
+                                <button type="button" onclick="clearLogoPhoto('s')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Remove Photo</button>
+                                <span class="text-[10px] text-slate-500">Max 600KB (PNG/JPG)</span>
+                            </div>
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div><label class="text-[11px] font-bold text-slate-600">Doctor Name</label><input type="text" id="sDoctor" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
@@ -377,9 +388,22 @@
                 <button onclick="closeNewClinicModal()" class="w-8 h-8 rounded-full bg-white/20 font-bold">✕</button>
             </div>
             <form onsubmit="registerNewClinic(event)" class="p-5 space-y-3">
-                <div class="grid grid-cols-4 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">Logo</label><input type="text" id="ncLogo" value="🏥" class="w-full mt-1 px-2 py-2 bg-slate-50 border rounded-xl text-center text-lg" /></div>
-                    <div class="col-span-3"><label class="text-[11px] font-bold text-slate-600">New Clinic Name *</label><input type="text" id="ncName" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
+                <div class="grid grid-cols-4 gap-2 items-start">
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-slate-600 block">Logo</label>
+                        <div id="ncLogoPreview" class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 border flex items-center justify-center text-2xl overflow-hidden">🏥</div>
+                        <input type="text" id="ncLogo" value="🏥" oninput="renderLogoBox(document.getElementById('ncLogoPreview'), this.value, pendingNewClinicLogoDataUrl)" class="w-full mt-1 px-2 py-1.5 bg-slate-50 border rounded-xl text-center text-sm" />
+                    </div>
+                    <div class="col-span-3 space-y-2">
+                        <div><label class="text-[11px] font-bold text-slate-600">New Clinic Name *</label><input type="text" id="ncName" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold cursor-pointer">
+                                📷 Upload Logo Photo
+                                <input type="file" id="ncLogoFile" accept="image/*" onchange="handleLogoFileUpload(event, 'nc')" class="hidden" />
+                            </label>
+                            <button type="button" onclick="clearLogoPhoto('nc')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Remove Photo</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div><label class="text-[11px] font-bold text-slate-600">Doctor Name *</label><input type="text" id="ncDoctor" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
@@ -405,7 +429,7 @@
     <script>
         const STORAGE_KEYS = { patients: 'clinic_pro_1d1s_patients', medicines: 'clinic_pro_1d1s_medicines', settings: 'clinic_pro_1d1s_settings', archives: 'clinic_pro_1d1s_archives', accounts: 'clinic_pro_1d1s_admin_accounts' };
         const GRACE_DAYS = 7, DAY_MS = 86400000, LICENSE_KEY_REGEX = /^CP1D-(202[6-9]|203[0-9])-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-        const DEFAULT_SETTINGS = { accountId: 'acc_default_1', logo: '🏥', clinicName: 'Shree Clinic', doctorName: 'Dr. Patel', degree: 'MBBS, MD (Reg: G-12345)', upiId: 'shreeclinic@upi', address: 'CG Road, Ahmedabad', phone: '+91 98250 00000', theme: 'teal', defaultFee: 200, staffPin: '1111', doctorPin: '2222', adminPin: '3333', licenseKey: 'CP1D-2027-DEMO-1D1S', licenseExpiry: '2027-12-31', licenseRevoked: false, lastSeenAt: Date.now(), clockTampered: false };
+        const DEFAULT_SETTINGS = { accountId: 'acc_default_1', logo: '🏥', logoDataUrl: '', clinicName: 'Shree Clinic', doctorName: 'Dr. Patel', degree: 'MBBS, MD (Reg: G-12345)', upiId: 'shreeclinic@upi', address: 'CG Road, Ahmedabad', phone: '+91 98250 00000', theme: 'teal', defaultFee: 200, staffPin: '1111', doctorPin: '2222', adminPin: '3333', licenseKey: 'CP1D-2027-DEMO-1D1S', licenseExpiry: '2027-12-31', licenseRevoked: false, lastSeenAt: Date.now(), clockTampered: false };
         const DEFAULT_MEDICINES = [
             { id: 'm1', name: 'Paracetamol', dose: '500mg', freq: '1-0-1 After Meal', type: 'Tablet', price: 15 },
             { id: 'm2', name: 'Azithromycin', dose: '500mg', freq: '0-0-1 (3 Days)', type: 'Tablet', price: 45 },
@@ -413,6 +437,8 @@
             { id: 'm4', name: 'ORS Electrolyte', dose: '1 Pouch', freq: 'Sip every 30 min', type: 'Powder', price: 25 }
         ];
         let draftMedItems = [];
+        let pendingLogoDataUrl = '';
+        let pendingNewClinicLogoDataUrl = '';
         let state = { patients: [], medicines: [], settings: { ...DEFAULT_SETTINGS }, accounts: [], role: 'reception', unlockedRoles: { reception: true, doctor: false, admin: false }, pendingRoleTarget: null, tab: 'opd', filter: 'all', reportScope: 'today', printId: null };
 
         const todayISO = () => new Date().toISOString().split('T')[0];
@@ -421,6 +447,49 @@
         const isValidLicenseKeyFormat = k => LICENSE_KEY_REGEX.test(normalizeLicenseKey(k));
         const isRoleUnlocked = () => !!state.unlockedRoles[state.role];
         const calcBMI = (w, h) => { const weight = Number(w), heightM = Number(h) / 100; return (!weight || !heightM) ? '' : (weight / (heightM * heightM)).toFixed(1); };
+
+        function renderLogoBox(targetEl, logoText, logoDataUrl, imgClass = 'w-full h-full object-contain rounded-xl') {
+            if (!targetEl) return;
+            if (logoDataUrl) {
+                targetEl.innerHTML = `<img src="${logoDataUrl}" alt="Clinic Logo" class="${imgClass}" />`;
+            } else {
+                targetEl.textContent = logoText || '🏥';
+            }
+        }
+
+        function handleLogoFileUpload(e, prefix) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > 600 * 1024) {
+                toast('600KB થી નાનો photo વાપરો');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const dataUrl = String(reader.result || '');
+                if (prefix === 'nc') {
+                    pendingNewClinicLogoDataUrl = dataUrl;
+                    renderLogoBox(document.getElementById('ncLogoPreview'), document.getElementById('ncLogo').value, dataUrl);
+                } else {
+                    pendingLogoDataUrl = dataUrl;
+                    renderLogoBox(document.getElementById('sLogoPreview'), document.getElementById('sLogo').value, dataUrl);
+                }
+                toast('Logo photo selected');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearLogoPhoto(prefix) {
+            if (prefix === 'nc') {
+                pendingNewClinicLogoDataUrl = '';
+                const inp = document.getElementById('ncLogoFile'); if (inp) inp.value = '';
+                renderLogoBox(document.getElementById('ncLogoPreview'), document.getElementById('ncLogo').value, '');
+            } else {
+                pendingLogoDataUrl = '';
+                const inp = document.getElementById('sLogoFile'); if (inp) inp.value = '';
+                renderLogoBox(document.getElementById('sLogoPreview'), document.getElementById('sLogo').value, '');
+            }
+        }
 
         function getDemoPatients() {
             const t = todayISO();
@@ -494,7 +563,7 @@
         function applyBranding() {
             const s = state.settings;
             document.body.setAttribute('data-theme', s.theme || 'teal');
-            document.getElementById('hdrLogo').textContent = s.logo || '🏥';
+            renderLogoBox(document.getElementById('hdrLogo'), s.logo, s.logoDataUrl, 'w-full h-full object-cover rounded-2xl');
             document.getElementById('hdrClinicName').textContent = s.clinicName;
             document.getElementById('hdrDoctorInfo').textContent = `${s.doctorName} • ${s.degree}`;
             const lic = evaluateLicense();
@@ -797,9 +866,12 @@
             const medTotal = Number(p.medBillTotal || 0);
             const grandTotal = Number(p.grandTotal ?? (fee + medTotal));
             const bmi = p.bmi || calcBMI(p.weight, p.height) || '-';
+            const letterheadLogo = state.settings.logoDataUrl
+                ? `<img src="${state.settings.logoDataUrl}" alt="Logo" class="w-12 h-12 object-contain rounded-lg border inline-block mr-2 align-middle" />`
+                : `<span class="mr-1">${esc(state.settings.logo || '🏥')}</span>`;
 
             return `<div class="flex justify-between border-b-2 border-slate-800 pb-3 mb-3">
-                <div><h2 class="text-xl font-extrabold">${esc(state.settings.logo)} ${esc(state.settings.clinicName)}</h2><p class="text-xs text-slate-600">${esc(state.settings.address)} • ${esc(state.settings.phone)}</p></div>
+                <div class="flex items-center">${letterheadLogo}<div><h2 class="text-xl font-extrabold">${esc(state.settings.clinicName)}</h2><p class="text-xs text-slate-600">${esc(state.settings.address)} • ${esc(state.settings.phone)}</p></div></div>
                 <div class="text-right"><p class="font-bold text-sm">${esc(state.settings.doctorName)}</p><p class="text-xs">${esc(state.settings.degree)}</p></div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg border mb-3">
@@ -858,7 +930,18 @@
         function shareWhatsApp(id) { const p = state.patients.find(x => x.id === id); if (!p) return; const ph = (p.mobile || '').replace(/\D/g, ''); const wa = ph.length === 10 ? `91${ph}` : ph; window.open(`https://wa.me/${wa}?text=${encodeURIComponent(formatRxMessage(p))}`, '_blank'); }
         function shareCurrentWhatsApp() { if (state.printId) shareWhatsApp(state.printId); }
 
-        function populateSettingsModal() { const s = state.settings; ['sLogo', 'sClinic', 'sDoctor', 'sDegree', 'sUPI', 'sTheme', 'sAddress', 'sPhone', 'sStaffPin', 'sDoctorPin', 'sAdminPin', 'sDefaultFee', 'sLicenseKey', 'sLicenseExpiry'].forEach(id => { const k = id[1].toLowerCase() + id.slice(2); document.getElementById(id).value = s[id === 'sClinic' ? 'clinicName' : id === 'sDoctor' ? 'doctorName' : id === 'sUPI' ? 'upiId' : id === 'sDefaultFee' ? 'defaultFee' : id === 'sStaffPin' ? 'staffPin' : id === 'sDoctorPin' ? 'doctorPin' : id === 'sAdminPin' ? 'adminPin' : id === 'sLicenseKey' ? 'licenseKey' : id === 'sLicenseExpiry' ? 'licenseExpiry' : k] ?? ''; }); document.getElementById('sLicenseRevoked').checked = !!s.licenseRevoked; document.getElementById('licenseStatusLabel').textContent = evaluateLicense().mode; }
+        function populateSettingsModal() {
+            const s = state.settings;
+            ['sLogo', 'sClinic', 'sDoctor', 'sDegree', 'sUPI', 'sTheme', 'sAddress', 'sPhone', 'sStaffPin', 'sDoctorPin', 'sAdminPin', 'sDefaultFee', 'sLicenseKey', 'sLicenseExpiry'].forEach(id => {
+                const k = id[1].toLowerCase() + id.slice(2);
+                document.getElementById(id).value = s[id === 'sClinic' ? 'clinicName' : id === 'sDoctor' ? 'doctorName' : id === 'sUPI' ? 'upiId' : id === 'sDefaultFee' ? 'defaultFee' : id === 'sStaffPin' ? 'staffPin' : id === 'sDoctorPin' ? 'doctorPin' : id === 'sAdminPin' ? 'adminPin' : id === 'sLicenseKey' ? 'licenseKey' : id === 'sLicenseExpiry' ? 'licenseExpiry' : k] ?? '';
+            });
+            pendingLogoDataUrl = s.logoDataUrl || '';
+            const sFile = document.getElementById('sLogoFile'); if (sFile) sFile.value = '';
+            renderLogoBox(document.getElementById('sLogoPreview'), s.logo, pendingLogoDataUrl);
+            document.getElementById('sLicenseRevoked').checked = !!s.licenseRevoked;
+            document.getElementById('licenseStatusLabel').textContent = evaluateLicense().mode;
+        }
         function renderAdminAccounts() { syncCurrentAccountToRegistry(); document.getElementById('adminAccountsList').innerHTML = state.accounts.map(acc => { const s = acc.settings || {}, lic = evaluateLicense(s); return `<div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs font-extrabold">${esc(s.clinicName)} (${esc(s.licenseExpiry || '-')})</p><p class="text-[10px] text-slate-500">${esc(lic.label)} • Patients: ${(acc.patients || []).length}</p></div><div class="flex gap-1.5"><button type="button" onclick="switchAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Switch</button><button type="button" onclick="renewAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+365d</button><button type="button" onclick="toggleRevokeAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold">${s.licenseRevoked ? 'Unrevoke' : 'Revoke'}</button></div></div>`; }).join(''); }
         function switchAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; state.settings = { ...DEFAULT_SETTINGS, ...f.settings, accountId: id }; state.patients = f.patients || []; state.medicines = f.medicines || [...DEFAULT_MEDICINES]; saveState(); applyBranding(); populateSettingsModal(); renderAdminAccounts(); renderAll(); }
         function renewAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; f.settings.licenseExpiry = new Date(Date.now() + 365 * DAY_MS).toISOString().split('T')[0]; f.settings.licenseRevoked = false; if (id === state.settings.accountId) state.settings.licenseExpiry = f.settings.licenseExpiry; localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(state.accounts)); applyBranding(); populateSettingsModal(); renderAdminAccounts(); }
@@ -866,10 +949,10 @@
         function openSettings() { if (!state.unlockedRoles.admin) { requestRoleSwitch('admin'); return; } populateSettingsModal(); renderAdminAccounts(); const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
         function closeSettings() { const m = document.getElementById('settingsModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
         function clearClockTamperFlag() { state.settings.clockTampered = false; state.settings.lastSeenAt = Date.now(); saveState(); applyBranding(); toast('Clock reset'); }
-        function saveSettings(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('sLicenseKey').value), rev = document.getElementById('sLicenseRevoked').checked; if (!rev && !isValidLicenseKeyFormat(k)) return toast('Invalid key'); state.settings = { ...state.settings, logo: document.getElementById('sLogo').value.trim() || '🏥', clinicName: document.getElementById('sClinic').value.trim(), doctorName: document.getElementById('sDoctor').value.trim(), degree: document.getElementById('sDegree').value.trim(), upiId: document.getElementById('sUPI').value.trim(), theme: document.getElementById('sTheme').value, address: document.getElementById('sAddress').value.trim(), phone: document.getElementById('sPhone').value.trim(), staffPin: document.getElementById('sStaffPin').value.trim() || '1111', doctorPin: document.getElementById('sDoctorPin').value.trim() || '2222', adminPin: document.getElementById('sAdminPin').value.trim() || '3333', defaultFee: Number(document.getElementById('sDefaultFee').value) || 200, licenseKey: k, licenseExpiry: document.getElementById('sLicenseExpiry').value, licenseRevoked: rev, lastSeenAt: Date.now() }; saveState(); applyBranding(); renderAdminAccounts(); closeSettings(); toast('Saved'); }
-        function openNewClinicModal() { if (!state.unlockedRoles.admin) { requestRoleSwitch('admin'); return; } document.getElementById('ncName').value = ''; document.getElementById('ncDoctor').value = ''; document.getElementById('ncKey').value = 'CP1D-2027-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-0001'; document.getElementById('ncExpiry').value = new Date(Date.now() + 365 * DAY_MS).toISOString().split('T')[0]; const m = document.getElementById('newClinicModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function saveSettings(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('sLicenseKey').value), rev = document.getElementById('sLicenseRevoked').checked; if (!rev && !isValidLicenseKeyFormat(k)) return toast('Invalid key'); state.settings = { ...state.settings, logo: document.getElementById('sLogo').value.trim() || '🏥', logoDataUrl: pendingLogoDataUrl, clinicName: document.getElementById('sClinic').value.trim(), doctorName: document.getElementById('sDoctor').value.trim(), degree: document.getElementById('sDegree').value.trim(), upiId: document.getElementById('sUPI').value.trim(), theme: document.getElementById('sTheme').value, address: document.getElementById('sAddress').value.trim(), phone: document.getElementById('sPhone').value.trim(), staffPin: document.getElementById('sStaffPin').value.trim() || '1111', doctorPin: document.getElementById('sDoctorPin').value.trim() || '2222', adminPin: document.getElementById('sAdminPin').value.trim() || '3333', defaultFee: Number(document.getElementById('sDefaultFee').value) || 200, licenseKey: k, licenseExpiry: document.getElementById('sLicenseExpiry').value, licenseRevoked: rev, lastSeenAt: Date.now() }; saveState(); applyBranding(); renderAdminAccounts(); closeSettings(); toast('Saved'); }
+        function openNewClinicModal() { if (!state.unlockedRoles.admin) { requestRoleSwitch('admin'); return; } pendingNewClinicLogoDataUrl = ''; const ncFile = document.getElementById('ncLogoFile'); if (ncFile) ncFile.value = ''; document.getElementById('ncLogo').value = '🏥'; renderLogoBox(document.getElementById('ncLogoPreview'), '🏥', ''); document.getElementById('ncName').value = ''; document.getElementById('ncDoctor').value = ''; document.getElementById('ncKey').value = 'CP1D-2027-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-0001'; document.getElementById('ncExpiry').value = new Date(Date.now() + 365 * DAY_MS).toISOString().split('T')[0]; const m = document.getElementById('newClinicModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
         function closeNewClinicModal() { const m = document.getElementById('newClinicModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-        function registerNewClinic(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('ncKey').value); if (!isValidLicenseKeyFormat(k)) return toast('Invalid key'); syncCurrentAccountToRegistry(); state.patients = document.getElementById('ncSeedDemo').checked ? getDemoPatients().slice(0, 1) : []; state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS, accountId: 'acc_' + Date.now(), logo: document.getElementById('ncLogo').value.trim() || '🏥', clinicName: document.getElementById('ncName').value.trim(), doctorName: document.getElementById('ncDoctor').value.trim(), degree: document.getElementById('ncDegree').value.trim() || 'MBBS, MD', staffPin: document.getElementById('ncStaffPin').value.trim() || '1111', doctorPin: document.getElementById('ncDoctorPin').value.trim() || '2222', adminPin: document.getElementById('ncAdminPin').value.trim() || '3333', licenseKey: k, licenseExpiry: document.getElementById('ncExpiry').value, licenseRevoked: false, clockTampered: false, lastSeenAt: Date.now() }; state.role = 'reception'; state.unlockedRoles = { reception: true, doctor: false, admin: true }; saveState(); applyBranding(); renderAdminAccounts(); closeNewClinicModal(); closeSettings(); renderAll(); toast('New clinic activated'); }
+        function registerNewClinic(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('ncKey').value); if (!isValidLicenseKeyFormat(k)) return toast('Invalid key'); syncCurrentAccountToRegistry(); state.patients = document.getElementById('ncSeedDemo').checked ? getDemoPatients().slice(0, 1) : []; state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS, accountId: 'acc_' + Date.now(), logo: document.getElementById('ncLogo').value.trim() || '🏥', logoDataUrl: pendingNewClinicLogoDataUrl, clinicName: document.getElementById('ncName').value.trim(), doctorName: document.getElementById('ncDoctor').value.trim(), degree: document.getElementById('ncDegree').value.trim() || 'MBBS, MD', staffPin: document.getElementById('ncStaffPin').value.trim() || '1111', doctorPin: document.getElementById('ncDoctorPin').value.trim() || '2222', adminPin: document.getElementById('ncAdminPin').value.trim() || '3333', licenseKey: k, licenseExpiry: document.getElementById('ncExpiry').value, licenseRevoked: false, clockTampered: false, lastSeenAt: Date.now() }; state.role = 'reception'; state.unlockedRoles = { reception: true, doctor: false, admin: true }; saveState(); applyBranding(); renderAdminAccounts(); closeNewClinicModal(); closeSettings(); renderAll(); toast('New clinic activated'); }
         function exportCSV() {
             if (!guardAction('CSV')) return;
             const escCsv = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' | ')}"`;
