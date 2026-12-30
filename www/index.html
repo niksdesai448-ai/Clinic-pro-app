@@ -1,921 +1,363 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="gu">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clinic Pro — 1 Doctor + 1 Staff Edition</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <style>
-        :root { --brand-primary: #0d9488; --brand-dark: #0f766e; --brand-light: #f0fdfa; --brand-border: #99f6e4; }
-        body[data-theme="emerald"] { --brand-primary: #059669; --brand-dark: #047857; --brand-light: #ecfdf5; --brand-border: #a7f3d0; }
-        body[data-theme="indigo"] { --brand-primary: #4f46e5; --brand-dark: #4338ca; --brand-light: #eef2ff; --brand-border: #c7d2fe; }
-        body[data-theme="slate"] { --brand-primary: #334155; --brand-dark: #0f172a; --brand-light: #f8fafc; --brand-border: #cbd5e1; }
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #e2e8f0; }
-        .brand-bg { background-color: var(--brand-primary); }
-        .brand-bg-dark { background-color: var(--brand-dark); }
-        .brand-text { color: var(--brand-dark); }
-        .brand-soft { background-color: var(--brand-light); border-color: var(--brand-border); }
-        .brand-gradient { background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-primary) 100%); }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        @media print {
-            html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-            body * { visibility: hidden !important; }
-            #printModal, #print-sheet, #print-sheet * { visibility: visible !important; }
-            #printModal { position: fixed !important; inset: 0 !important; background: #fff !important; padding: 0 !important; display: block !important; overflow: visible !important; z-index: 99999 !important; }
-            #printShell { max-width: 100% !important; max-height: none !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
-            #print-sheet { padding: 16px !important; border: none !important; }
-            .no-print { display: none !important; }
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Clinic Pro — Reception to Doctor Workflow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      #printSheet { box-shadow: none !important; border: none !important; padding: 0 !important; }
+    }
+  </style>
 </head>
-<body data-theme="teal" class="text-slate-800 min-h-screen">
-    <div id="licenseLockOverlay" class="fixed inset-0 bg-slate-950/90 backdrop-blur-xs hidden items-center justify-center p-4 z-40">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 border border-rose-200">
-            <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-2xl font-extrabold">🔒</div>
-                <div>
-                    <h2 class="font-extrabold text-lg text-slate-900">License Locked</h2>
-                    <p id="lockReasonText" class="text-xs text-rose-700 font-semibold">License expired or invalid.</p>
-                </div>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">Admin PIN થી Admin panel ખોલીને renew કરો અથવા નવું clinic રજિસ્ટર કરો.</p>
-            <div class="flex flex-wrap gap-2 pt-1">
-                <button onclick="openSettings()" class="flex-1 py-3 brand-bg text-white font-extrabold rounded-2xl text-sm">Admin Unlock & Renew</button>
-                <button onclick="exportJSON()" class="px-4 py-3 bg-slate-100 text-slate-800 border border-slate-300 font-bold rounded-2xl text-xs">Backup JSON</button>
-            </div>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <div class="max-w-6xl mx-auto p-4 space-y-4">
+    <!-- Top Bar -->
+    <header class="no-print bg-white rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 id="clinicTitle" class="text-xl font-extrabold">🏥 Clinic Pro</h1>
+        <p class="text-xs text-slate-500">Reception → Doctor → Unified Prescription & Bill</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="setRole('reception')" id="btnReception" class="px-3 py-1.5 rounded-xl text-xs font-bold border">Reception Staff</button>
+        <button onclick="setRole('doctor')" id="btnDoctor" class="px-3 py-1.5 rounded-xl text-xs font-bold border">Doctor</button>
+        <button onclick="openPatientModal()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-teal-600 text-white">+ New Patient</button>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <section class="no-print grid grid-cols-2 sm:grid-cols-4 gap-3" id="statsGrid"></section>
+
+    <!-- Queue Table -->
+    <section class="no-print bg-white rounded-2xl border p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-sm">OPD Queue & Billing</h2>
+        <button onclick="exportCSV()" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">Export CSV</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="border-b text-slate-500 text-left">
+              <th class="py-2 pr-2">Token</th>
+              <th class="py-2 pr-2">Patient</th>
+              <th class="py-2 pr-2">Wt / Ht / BMI</th>
+              <th class="py-2 pr-2">Status</th>
+              <th class="py-2 pr-2 text-right">Total</th>
+              <th class="py-2 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="queueBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Patient Modal -->
+  <div id="patientModal" class="no-print fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <form onsubmit="savePatient(event)" class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 id="modalTitle" class="font-extrabold text-base">Patient Entry</h3>
+        <button type="button" onclick="closePatientModal()" class="text-slate-500 font-bold">✕</button>
+      </div>
+
+      <input type="hidden" id="pId" />
+
+      <!-- Reception Basic Fields -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <label class="block">Name*<input id="pName" required class="mt-1 w-full border rounded-lg p-2" /></label>
+        <label class="block">Mobile<input id="pMobile" class="mt-1 w-full border rounded-lg p-2" /></label>
+        <label class="block">Fee (₹)<input id="pFee" type="number" value="200" oninput="recalcTotal()" class="mt-1 w-full border rounded-lg p-2" /></label>
+        <label class="block">Weight (kg)<input id="pWeight" type="number" step="0.1" oninput="updateBMIPreview()" class="mt-1 w-full border rounded-lg p-2" /></label>
+        <label class="block">Height (cm)<input id="pHeight" type="number" step="0.1" oninput="updateBMIPreview()" class="mt-1 w-full border rounded-lg p-2" /></label>
+        <label class="block">BMI<input id="pBMI" readonly class="mt-1 w-full border rounded-lg p-2 bg-slate-50" /></label>
+      </div>
+      <label class="block text-xs">Chief Complaint<input id="pComplaint" class="mt-1 w-full border rounded-lg p-2" /></label>
+
+      <!-- Doctor Clinical & Billing Section -->
+      <div id="doctorSection" class="border-t pt-3 space-y-3 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-teal-700">Doctor Section (Diagnosis, Rx & Bill)</span>
+          <span id="doctorLockBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold"></span>
         </div>
+        <label class="block">Diagnosis<input id="pDiagnosis" data-doc class="mt-1 w-full border rounded-lg p-2" /></label>
+        <label class="block">Prescription (Rx)<textarea id="pRx" rows="3" data-doc class="mt-1 w-full border rounded-lg p-2"></textarea></label>
+
+        <div class="bg-slate-50 p-3 rounded-xl space-y-2">
+          <div class="flex flex-wrap gap-2 items-end">
+            <label class="flex-1 min-w-[160px]">Medicine<input id="mName" data-doc placeholder="e.g. Paracetamol 500" class="mt-1 w-full border rounded-lg p-1.5 bg-white" /></label>
+            <label class="w-20">Qty<input id="mQty" data-doc type="number" min="1" value="1" class="mt-1 w-full border rounded-lg p-1.5 bg-white" /></label>
+            <label class="w-24">Rate ₹<input id="mRate" data-doc type="number" min="0" step="0.5" value="0" class="mt-1 w-full border rounded-lg p-1.5 bg-white" /></label>
+            <button type="button" data-doc onclick="addMedItem()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">+ Add</button>
+          </div>
+          <div id="medList" class="space-y-1"></div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <label>GST %<input id="pGst" data-doc type="number" min="0" value="0" oninput="recalcTotal()" class="mt-1 w-full border rounded-lg p-1.5 bg-white" /></label>
+            <div class="p-1.5">Med Total: <b id="medTotalLbl">₹0.00</b></div>
+            <div class="p-1.5 text-right">Grand Total: <b id="grandTotalLbl">₹0.00</b></div>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 font-bold">
+          <input id="pComplete" data-doc type="checkbox" /> Mark Consultation Complete (Enable Print)
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="closePatientModal()" class="px-4 py-2 rounded-xl border text-xs font-bold">Cancel</button>
+        <button id="submitBtn" type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Print Modal -->
+  <div id="printModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-4 space-y-3">
+      <div class="no-print flex justify-between items-center border-b pb-2">
+        <span class="font-bold text-sm">Prescription & Bill Preview</span>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Print</button>
+          <button onclick="closePrintModal()" class="px-3 py-1.5 rounded-lg border text-xs font-bold">Close</button>
+        </div>
+      </div>
+      <div id="printSheet"></div>
     </div>
+  </div>
 
-    <div id="roleLockOverlay" class="fixed inset-0 bg-slate-950/90 backdrop-blur-xs hidden items-center justify-center p-4 z-40">
-        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 space-y-4 border border-slate-200">
-            <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl font-extrabold">🔐</div>
-                <div>
-                    <h2 class="font-extrabold text-base text-slate-900">Role Locked</h2>
-                    <p class="text-xs text-slate-500">PIN દાખલ કર્યા વગર પેજ પર કોઈ કામ નહીં થાય.</p>
-                </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="requestRoleSwitch('reception')" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Staff PIN</button>
-                <button onclick="requestRoleSwitch('doctor')" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Doctor PIN</button>
-            </div>
-            <button onclick="openSettings()" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold">⚙️ Admin Panel (Admin PIN)</button>
-        </div>
-    </div>
+  <script>
+    const STORAGE_KEY = 'clinic_pro_workflow_v1';
+    let state = { role: 'reception', patients: [], draftMeds: [] };
 
-    <div id="appShell" class="max-w-6xl mx-auto min-h-screen bg-slate-50 shadow-2xl flex flex-col pb-24 md:pb-8">
-        <div id="licenseBanner" class="hidden px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
-            <span id="licenseBannerText">License status</span>
-            <button onclick="openSettings()" class="px-3 py-1 rounded-lg bg-white text-slate-900 font-extrabold">Manage License</button>
-        </div>
-
-        <header class="brand-gradient text-white px-4 py-3.5 md:px-6 sticky top-0 z-30 shadow-md">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div id="hdrLogo" class="w-11 h-11 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-2xl shrink-0">🏥</div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h1 id="hdrClinicName" class="font-extrabold text-base md:text-lg leading-tight truncate">Shree Clinic</h1>
-                            <span id="hdrLicensePill" class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/25 text-emerald-100 border border-emerald-200/30">Active</span>
-                        </div>
-                        <p id="hdrDoctorInfo" class="text-[11px] text-white/90 truncate">Dr. Patel • MBBS, MD (Reg: G-12345)</p>
-                    </div>
-                </div>
-                <nav class="hidden md:flex items-center gap-1 bg-white/15 p-1 rounded-2xl">
-                    <button onclick="switchTab('opd')" id="dtab-opd" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-900">OPD Queue</button>
-                    <button onclick="switchTab('patients')" id="dtab-patients" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10">Patients</button>
-                    <button onclick="switchTab('medicines')" id="dtab-medicines" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10">Medicines</button>
-                    <button onclick="switchTab('reports')" id="dtab-reports" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10">Reports</button>
-                </nav>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="exportCSV()" class="px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition text-xs font-bold">📥 CSV</button>
-                    <button onclick="openSettings()" class="px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition text-xs font-bold">🔐 Admin</button>
-                </div>
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-1.5 bg-black/20 p-1 rounded-2xl">
-                <button onclick="requestRoleSwitch('reception')" id="roleReception" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5">
-                    <span>🧑‍💼</span> Reception / Staff <span class="text-[10px] opacity-70">(PIN)</span>
-                </button>
-                <button onclick="requestRoleSwitch('doctor')" id="roleDoctor" class="py-2 px-3 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10 flex items-center justify-center gap-1.5">
-                    <span>🩺</span> Doctor Cabin <span class="text-[10px] opacity-75">(PIN)</span>
-                    <span id="doctorBadge" class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-400 text-slate-900">0</span>
-                </button>
-            </div>
-        </header>
-
-        <div class="px-4 md:px-6 pt-3">
-            <div id="roleBanner" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border brand-soft text-xs">
-                <div id="roleBannerText" class="font-semibold text-slate-800">Active Mode: <b>Reception / Staff</b></div>
-                <button onclick="lockSession()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-slate-100">🔒 Lock Role</button>
-            </div>
-        </div>
-
-        <main class="flex-1 px-4 md:px-6 pt-3 space-y-4">
-            <section id="tab-opd" class="space-y-4">
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs"><p class="text-[11px] text-slate-500 font-medium">આજના દર્દી (Today)</p><p id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p></div>
-                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs"><p class="text-[11px] text-slate-500 font-medium">Doctor Queue</p><p id="statSent" class="text-2xl font-extrabold text-indigo-600 mt-0.5">0</p></div>
-                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs"><p class="text-[11px] text-slate-500 font-medium">પૂર્ણ (Done)</p><p id="statDone" class="text-2xl font-extrabold text-emerald-600 mt-0.5">0</p></div>
-                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs"><p class="text-[11px] text-slate-500 font-medium">આજની ફી (Paid ₹)</p><p id="statPaid" class="text-2xl font-extrabold brand-text mt-0.5">₹0</p></div>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="searchOPD" oninput="renderQueue()" placeholder="નામ, મોબાઈલ કે ટોકન નંબર શોધો..." class="flex-1 px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm" />
-                    <button id="btnNewToken" onclick="openPatientModal()" class="px-5 py-3 brand-bg hover:brand-bg-dark text-white rounded-2xl font-bold text-sm shadow-sm">+ નવું ટોકન (New Token)</button>
-                </div>
-                <div class="flex gap-1.5 bg-slate-200/75 p-1 rounded-xl overflow-x-auto no-scrollbar">
-                    <button onclick="setFilter('all')" id="flt-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shrink-0">બધા (All)</button>
-                    <button onclick="setFilter('waiting')" id="flt-waiting" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 shrink-0">Waiting</button>
-                    <button onclick="setFilter('sent_to_doctor')" id="flt-sent_to_doctor" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 shrink-0">Doctor Queue</button>
-                    <button onclick="setFilter('completed')" id="flt-completed" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 shrink-0">Done</button>
-                    <button onclick="setFilter('pending')" id="flt-pending" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 shrink-0">બાકી ફી</button>
-                </div>
-                <div id="queueList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-                <div id="queueEmpty" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-500 text-sm">આ ફિલ્ટરમાં કોઈ દર્દી મળ્યા નથી.</div>
-            </section>
-
-            <section id="tab-patients" class="hidden space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="font-extrabold text-base text-slate-800">Patients History (1-Tap Re-visit)</h2>
-                    <input type="text" id="searchHistory" oninput="renderHistory()" placeholder="Search name or phone..." class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs w-full sm:w-64" />
-                </div>
-                <div id="historyList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-            </section>
-
-            <section id="tab-medicines" class="hidden space-y-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-                    <h2 class="font-extrabold text-sm text-slate-800">Medicine Master (Type, Dosage, Frequency & Rate)</h2>
-                    <form onsubmit="addMedicine(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
-                        <input type="text" id="medName" required placeholder="દવાનું નામ (e.g. Dolo 650)" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:col-span-2" />
-                        <input type="text" id="medDose" placeholder="Dosage" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
-                        <input type="text" id="medFreq" placeholder="Freq (1-0-1)" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
-                        <select id="medType" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
-                            <option value="Tablet">Tablet</option><option value="Syrup">Syrup</option><option value="Powder">Powder</option><option value="Capsule">Capsule</option><option value="Injection">Injection</option>
-                        </select>
-                        <input type="number" id="medPrice" min="0" step="0.5" placeholder="Rate ₹" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
-                        <button type="submit" class="sm:col-span-6 py-2.5 brand-bg text-white font-bold rounded-xl text-sm">+ Medicine Master માં ઉમેરો</button>
-                    </form>
-                </div>
-                <div id="medicineList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
-            </section>
-
-            <section id="tab-reports" class="hidden space-y-4">
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="font-extrabold text-base text-slate-800">Collection & OPD Reports</h2>
-                    <div class="flex gap-1 bg-slate-200 p-1 rounded-xl text-xs font-bold">
-                        <button onclick="setReportScope('today')" id="repScopeToday" class="px-3 py-1 rounded-lg bg-white text-slate-900">Today</button>
-                        <button onclick="setReportScope('all')" id="repScopeAll" class="px-3 py-1 rounded-lg text-slate-600">All Time</button>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-[11px] text-slate-500">Cash (Paid)</p><p id="repCash" class="text-xl font-extrabold text-emerald-700 mt-1">₹0</p></div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-[11px] text-slate-500">UPI (Paid)</p><p id="repUPI" class="text-xl font-extrabold text-indigo-700 mt-1">₹0</p></div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-[11px] text-slate-500">Total Paid</p><p id="repPaid" class="text-xl font-extrabold brand-text mt-1">₹0</p></div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-[11px] text-slate-500">Pending Fee</p><p id="repPending" class="text-xl font-extrabold text-rose-600 mt-1">₹0</p></div>
-                </div>
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
-                    <h3 class="font-extrabold text-sm">Export, JSON Backup, New Clinic & Demo Reset</h3>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="exportCSV()" class="px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold">Export CSV / Excel</button>
-                        <button onclick="exportJSON()" class="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold">JSON Backup</button>
-                        <label class="px-4 py-2.5 bg-slate-100 text-slate-800 border border-slate-300 rounded-xl text-xs font-bold cursor-pointer">Restore JSON<input type="file" accept=".json" onchange="importJSON(event)" class="hidden" /></label>
-                        <button onclick="openSettings()" class="px-4 py-2.5 bg-teal-50 text-teal-800 border border-teal-200 rounded-xl text-xs font-bold">Admin Accounts & New Clinic</button>
-                        <button onclick="resetDemoData()" class="px-4 py-2.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold">Reset Demo Data</button>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 px-2 py-1.5 flex justify-around z-30">
-            <button onclick="switchTab('opd')" id="mnav-opd" class="flex flex-col items-center py-1 px-3 rounded-xl text-[11px] font-bold brand-text">📋<span>OPD</span></button>
-            <button onclick="switchTab('patients')" id="mnav-patients" class="flex flex-col items-center py-1 px-3 rounded-xl text-[11px] font-semibold text-slate-500">👥<span>History</span></button>
-            <button onclick="switchTab('medicines')" id="mnav-medicines" class="flex flex-col items-center py-1 px-3 rounded-xl text-[11px] font-semibold text-slate-500">💊<span>Meds</span></button>
-            <button onclick="switchTab('reports')" id="mnav-reports" class="flex flex-col items-center py-1 px-3 rounded-xl text-[11px] font-semibold text-slate-500">📊<span>Reports</span></button>
-        </nav>
-    </div>
-
-    <div id="pinModal" class="fixed inset-0 bg-slate-900/75 hidden items-center justify-center p-4 z-50">
-        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
-            <div class="brand-gradient text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 id="pinModalTitle" class="font-extrabold text-sm">Enter Role PIN</h3>
-                <button onclick="closePinModal()" class="w-8 h-8 rounded-full bg-white/20 font-bold">✕</button>
-            </div>
-            <form onsubmit="verifyPin(event)" class="p-5 space-y-3">
-                <p class="text-xs text-slate-600">Staff: <b>1111</b> • Doctor: <b>2222</b> • Admin: <b>3333</b></p>
-                <input type="password" id="pinInput" inputmode="numeric" maxlength="6" required placeholder="••••" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-2xl text-center text-xl tracking-[0.5em] font-extrabold" />
-                <p id="pinError" class="hidden text-xs font-bold text-rose-600 text-center">Invalid PIN. Try again.</p>
-                <button type="submit" class="w-full py-3 brand-bg text-white font-extrabold rounded-2xl text-sm">Unlock Mode</button>
-            </form>
-        </div>
-    </div>
-
-    <div id="patientModal" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center p-3 z-50">
-        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="brand-gradient text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
-                <h3 id="patientModalTitle" class="font-extrabold text-sm">નવું ટોકન #<span id="modalTokenNum">1</span></h3>
-                <button onclick="closePatientModal()" class="w-8 h-8 rounded-full bg-white/20 font-bold">✕</button>
-            </div>
-            <form onsubmit="savePatient(event)" class="p-5 space-y-3">
-                <input type="hidden" id="editId" />
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div><label class="text-[11px] font-bold text-slate-600">દર્દીનું નામ *</label><input type="text" id="pName" required class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">મોબાઈલ</label><input type="tel" id="pMobile" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">ઉંમર</label><input type="number" id="pAge" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">જાતિ</label><select id="pGender" class="w-full mt-1 px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"><option value="પુરુષ">પુરુષ</option><option value="સ્ત્રી">સ્ત્રી</option><option value="બાળક">બાળક</option></select></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">ફી (Fee ₹)</label><input type="number" id="pFee" value="200" oninput="recalcMedBill()" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" /></div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">Payment Mode</label><select id="pPayMode" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"><option value="Cash">Cash</option><option value="UPI">UPI</option></select></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">Payment Status</label><select id="pPayStatus" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"><option value="Paid">Paid</option><option value="Pending">Pending</option></select></div>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-indigo-50 p-3 rounded-2xl border border-indigo-100">
-                    <div><label class="text-[10px] font-bold text-indigo-900">BP</label><input type="text" id="pBP" class="w-full mt-1 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs" /></div>
-                    <div><label class="text-[10px] font-bold text-indigo-900">Temp</label><input type="text" id="pTemp" class="w-full mt-1 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs" /></div>
-                    <div><label class="text-[10px] font-bold text-indigo-900">Weight</label><input type="text" id="pWeight" class="w-full mt-1 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs" /></div>
-                    <div><label class="text-[10px] font-bold text-indigo-900">SpO2</label><input type="text" id="pSpo2" class="w-full mt-1 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs" /></div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">તકલીફ</label><input type="text" id="pComplaint" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">Diagnosis</label><input type="text" id="pDiagnosis" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
-                </div>
-                <div class="space-y-2 pt-1">
-                    <label class="text-[11px] font-bold text-slate-600">Medicine Master Quick-Add (1-Tap + Auto Bill)</label>
-                    <div id="rxChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-xl brand-soft border"></div>
-                    <textarea id="pRx" rows="3" placeholder="દવાઓ, ડોઝ અને સમય..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
-                </div>
-
-                <!-- Auto Medicine Bill Box -->
-                <div id="medBillBox" class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-extrabold text-emerald-950">🧾 Medicine Bill (Auto Calculation)</span>
-                        <div class="flex items-center gap-1.5 text-[11px] font-bold">
-                            <label class="text-slate-600">GST %:</label>
-                            <input type="number" id="pMedGst" value="0" min="0" max="28" oninput="recalcMedBill()" class="w-16 px-2 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-bold" />
-                        </div>
-                    </div>
-                    <div id="medBillRows" class="space-y-1.5 text-xs"></div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-200 text-xs font-extrabold text-slate-900">
-                        <span>Meds Subtotal: ₹<span id="medSubTotal">0</span></span>
-                        <span>GST: ₹<span id="medGstAmt">0</span></span>
-                        <span class="text-emerald-800">Med Bill: ₹<span id="medGrandTotal">0</span></span>
-                    </div>
-                    <div class="flex items-center justify-between text-[11px] font-bold text-indigo-900">
-                        <span>Consultation Fee: ₹<span id="consultFeeView">0</span></span>
-                        <span>Grand Total (Fee + Meds): ₹<span id="grandTotalView">0</span></span>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">Notes</label><input type="text" id="pNotes" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">Follow-up Date</label><input type="date" id="pFollowUp" class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
-                </div>
-                <div class="flex flex-wrap gap-2 pt-2">
-                    <button type="submit" id="savePatientBtn" class="flex-1 py-3 brand-bg text-white font-extrabold rounded-2xl shadow-md text-sm">Complete & Save Rx</button>
-                    <button type="button" id="btnPassToDoctorModal" onclick="saveAndPassToDoctor()" class="px-4 py-3 bg-indigo-600 text-white font-extrabold rounded-2xl shadow-md text-sm">Pass to Doctor ➡️</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <div id="printModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-2 sm:p-4 z-50">
-        <div id="printShell" class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl max-h-[94vh] overflow-y-auto">
-            <div class="no-print bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-10">
-                <span class="font-bold text-sm">Clinic Letterhead Print / PDF Preview</span>
-                <button onclick="closePrintModal()" class="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold">✕ Close</button>
-            </div>
-            <div class="no-print bg-slate-100 px-3 py-2.5 flex flex-wrap gap-2 border-b border-slate-200">
-                <button onclick="triggerPrint()" class="px-3.5 py-2 brand-bg text-white rounded-xl text-xs font-bold">🖨️ Print / Save PDF</button>
-                <button onclick="openBlobPrintTab()" class="px-3.5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">↗ New Tab Print</button>
-                <button onclick="downloadLetterheadHTML()" class="px-3.5 py-2 bg-amber-500 text-slate-900 rounded-xl text-xs font-bold">⬇️ Save PDF/HTML</button>
-                <button onclick="copyRxText()" class="px-3.5 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold">📋 Copy Rx</button>
-                <button onclick="shareCurrentWhatsApp()" class="px-3.5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">💬 WhatsApp</button>
-            </div>
-            <div id="print-sheet" class="p-6 bg-white text-slate-900"></div>
-        </div>
-    </div>
-
-    <div id="settingsModal" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center p-3 z-50">
-        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
-                <h3 class="font-extrabold text-sm">🔐 Admin Panel — Accounts, Validity, PINs & License</h3>
-                <div class="flex items-center gap-2">
-                    <button onclick="lockAdminSession()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-xs font-bold">Lock Admin</button>
-                    <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-white/20 font-bold">✕</button>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <h4 class="text-xs font-extrabold text-slate-900">All Registered Clinic / Admin Accounts & Validity</h4>
-                        <button type="button" onclick="openNewClinicModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Register New Account</button>
-                    </div>
-                    <div id="adminAccountsList" class="space-y-2 max-h-52 overflow-y-auto"></div>
-                </div>
-                <form onsubmit="saveSettings(event)" class="space-y-3">
-                    <div class="grid grid-cols-4 gap-2">
-                        <div><label class="text-[11px] font-bold text-slate-600">Logo</label><input type="text" id="sLogo" class="w-full mt-1 px-2 py-2 bg-slate-50 border rounded-xl text-center text-lg" /></div>
-                        <div class="col-span-3"><label class="text-[11px] font-bold text-slate-600">Clinic Name</label><input type="text" id="sClinic" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div><label class="text-[11px] font-bold text-slate-600">Doctor Name</label><input type="text" id="sDoctor" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                        <div><label class="text-[11px] font-bold text-slate-600">Degree & Reg.</label><input type="text" id="sDegree" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div><label class="text-[11px] font-bold text-slate-600">UPI ID</label><input type="text" id="sUPI" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                        <div><label class="text-[11px] font-bold text-slate-600">Theme</label><select id="sTheme" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-semibold"><option value="teal">Teal</option><option value="emerald">Emerald</option><option value="indigo">Indigo</option><option value="slate">Slate</option></select></div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div><label class="text-[11px] font-bold text-slate-600">Address</label><input type="text" id="sAddress" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                        <div><label class="text-[11px] font-bold text-slate-600">Phone</label><input type="text" id="sPhone" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-                        <div><label class="text-[10px] font-bold text-slate-600">Staff PIN</label><input type="text" id="sStaffPin" maxlength="6" class="w-full mt-1 px-2.5 py-1.5 bg-white border rounded-lg text-xs font-bold" /></div>
-                        <div><label class="text-[10px] font-bold text-slate-600">Doctor PIN</label><input type="text" id="sDoctorPin" maxlength="6" class="w-full mt-1 px-2.5 py-1.5 bg-white border rounded-lg text-xs font-bold" /></div>
-                        <div><label class="text-[10px] font-bold text-slate-600">Admin PIN</label><input type="text" id="sAdminPin" maxlength="6" class="w-full mt-1 px-2.5 py-1.5 bg-white border rounded-lg text-xs font-bold" /></div>
-                        <div><label class="text-[10px] font-bold text-slate-600">Default Fee ₹</label><input type="number" id="sDefaultFee" class="w-full mt-1 px-2.5 py-1.5 bg-white border rounded-lg text-xs font-bold" /></div>
-                    </div>
-                    <div class="bg-amber-50 p-3.5 rounded-2xl border border-amber-200 space-y-2.5">
-                        <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-amber-950">License Engine (7-Day Offline Grace)</span><span id="licenseStatusLabel" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ACTIVE</span></div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div><label class="text-[10px] font-bold text-amber-900">Key</label><input type="text" id="sLicenseKey" class="w-full mt-1 px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-mono uppercase" /></div>
-                            <div><label class="text-[10px] font-bold text-amber-900">Expiry Date</label><input type="date" id="sLicenseExpiry" class="w-full mt-1 px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs" /></div>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <label class="flex items-center gap-2 text-xs font-bold text-amber-950"><input type="checkbox" id="sLicenseRevoked" class="rounded" />Manual Revoke / Lock</label>
-                            <button type="button" onclick="clearClockTamperFlag()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-bold text-amber-900">Reset Clock Guard</button>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <button type="button" onclick="openNewClinicModal()" class="flex-1 py-2.5 bg-indigo-600 text-white font-bold rounded-2xl text-xs">+ Register / Sell New Clinic</button>
-                        <button type="button" onclick="resetDemoData()" class="px-4 py-2.5 bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-2xl text-xs">Reset All Data</button>
-                    </div>
-                    <button type="submit" class="w-full py-3 brand-bg text-white font-extrabold rounded-2xl text-sm">Save Branding & Verify License</button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <div id="newClinicModal" class="fixed inset-0 bg-slate-900/75 hidden items-center justify-center p-3 z-50">
-        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="bg-indigo-700 text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
-                <h3 class="font-extrabold text-sm">New Clinic Registration (Sell / Transfer)</h3>
-                <button onclick="closeNewClinicModal()" class="w-8 h-8 rounded-full bg-white/20 font-bold">✕</button>
-            </div>
-            <form onsubmit="registerNewClinic(event)" class="p-5 space-y-3">
-                <div class="grid grid-cols-4 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">Logo</label><input type="text" id="ncLogo" value="🏥" class="w-full mt-1 px-2 py-2 bg-slate-50 border rounded-xl text-center text-lg" /></div>
-                    <div class="col-span-3"><label class="text-[11px] font-bold text-slate-600">New Clinic Name *</label><input type="text" id="ncName" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">Doctor Name *</label><input type="text" id="ncDoctor" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">Degree</label><input type="text" id="ncDegree" value="MBBS, MD" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">Staff PIN</label><input type="text" id="ncStaffPin" value="1111" maxlength="6" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-bold" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">Doctor PIN</label><input type="text" id="ncDoctorPin" value="2222" maxlength="6" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-bold" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">Admin PIN</label><input type="text" id="ncAdminPin" value="3333" maxlength="6" class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-bold" /></div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div><label class="text-[11px] font-bold text-slate-600">License Key *</label><input type="text" id="ncKey" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm font-mono uppercase" /></div>
-                    <div><label class="text-[11px] font-bold text-slate-600">Expiry Date *</label><input type="date" id="ncExpiry" required class="w-full mt-1 px-3 py-2 bg-slate-50 border rounded-xl text-sm" /></div>
-                </div>
-                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700"><input type="checkbox" id="ncSeedDemo" class="rounded" />Seed sample demo patient</label>
-                <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-extrabold rounded-2xl text-sm">Save Account & Activate New Clinic</button>
-            </form>
-        </div>
-    </div>
-
-    <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
-
-    <script>
-        const STORAGE_KEYS = { patients: 'clinic_pro_1d1s_patients', medicines: 'clinic_pro_1d1s_medicines', settings: 'clinic_pro_1d1s_settings', archives: 'clinic_pro_1d1s_archives', accounts: 'clinic_pro_1d1s_admin_accounts' };
-        const GRACE_DAYS = 7, DAY_MS = 86400000, LICENSE_KEY_REGEX = /^CP1D-(202[6-9]|203[0-9])-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-        const DEFAULT_SETTINGS = { accountId: 'acc_default_1', logo: '🏥', clinicName: 'Shree Clinic', doctorName: 'Dr. Patel', degree: 'MBBS, MD (Reg: G-12345)', upiId: 'shreeclinic@upi', address: 'CG Road, Ahmedabad', phone: '+91 98250 00000', theme: 'teal', defaultFee: 200, staffPin: '1111', doctorPin: '2222', adminPin: '3333', licenseKey: 'CP1D-2027-DEMO-1D1S', licenseExpiry: '2027-12-31', licenseRevoked: false, lastSeenAt: Date.now(), clockTampered: false };
-        const DEFAULT_MEDICINES = [
-            { id: 'm1', name: 'Paracetamol', dose: '500mg', freq: '1-0-1 After Meal', type: 'Tablet', price: 15 },
-            { id: 'm2', name: 'Azithromycin', dose: '500mg', freq: '0-0-1 (3 Days)', type: 'Tablet', price: 45 },
-            { id: 'm3', name: 'Cough Relief', dose: '5ml', freq: '1-1-1', type: 'Syrup', price: 65 },
-            { id: 'm4', name: 'ORS Electrolyte', dose: '1 Pouch', freq: 'Sip every 30 min', type: 'Powder', price: 25 }
-        ];
-        let draftMedItems = [];
-        let state = { patients: [], medicines: [], settings: { ...DEFAULT_SETTINGS }, accounts: [], role: 'reception', unlockedRoles: { reception: true, doctor: false, admin: false }, pendingRoleTarget: null, tab: 'opd', filter: 'all', reportScope: 'today', printId: null };
-
-        const todayISO = () => new Date().toISOString().split('T')[0];
-        const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const normalizeLicenseKey = k => String(k || '').trim().toUpperCase();
-        const isValidLicenseKeyFormat = k => LICENSE_KEY_REGEX.test(normalizeLicenseKey(k));
-        const isRoleUnlocked = () => !!state.unlockedRoles[state.role];
-
-        function getDemoPatients() {
-            const t = todayISO();
-            return [
-                { id: 'p1', token: 1, date: t, time: '09:30 AM', name: 'રમેશભાઈ પટેલ', mobile: '9876543210', age: '42', gender: 'પુરુષ', complaint: 'તાવ અને શરદી', diagnosis: 'Viral Fever', bp: '120/80', temp: '101.0', weight: '68', spo2: '98%', fee: 200, medItems: [], medGstPct: 0, medBillTotal: 0, grandTotal: 200, payStatus: 'Paid', payMode: 'UPI', status: 'completed', rx: '• Tablet: Paracetamol (500mg) — 1-0-1 After Meal', notes: 'ગરમ પાણી અને આરામ', followUp: '' },
-                { id: 'p2', token: 2, date: t, time: '10:05 AM', name: 'મીનાબેન શાહ', mobile: '9898012345', age: '35', gender: 'સ્ત્રી', complaint: 'એસિડિટી', diagnosis: 'Gastritis', bp: '118/76', temp: '98.6', weight: '58', spo2: '99%', fee: 200, medItems: [], medGstPct: 0, medBillTotal: 0, grandTotal: 200, payStatus: 'Paid', payMode: 'Cash', status: 'sent_to_doctor', rx: '', notes: '', followUp: '' }
-            ];
-        }
-
-        function evaluateLicense(s = state.settings, nowMs = Date.now()) {
-            if (s.licenseRevoked) return { mode: 'LOCKED', label: 'License manually revoked by owner.' };
-            if (s.clockTampered) return { mode: 'LOCKED', label: 'System clock rollback detected.' };
-            if (!isValidLicenseKeyFormat(s.licenseKey)) return { mode: 'LOCKED', label: 'Invalid key format (use CP1D-YYYY-XXXX-XXXX).' };
-            const expMs = new Date(`${s.licenseExpiry}T23:59:59`).getTime();
-            if (!s.licenseExpiry || Number.isNaN(expMs)) return { mode: 'LOCKED', label: 'Invalid/missing expiry date.' };
-            if (nowMs <= expMs) return { mode: 'ACTIVE', daysLeft: Math.max(0, Math.ceil((expMs - nowMs) / DAY_MS)), label: `Active • ${Math.max(0, Math.ceil((expMs - nowMs) / DAY_MS))}d left` };
-            const graceEndMs = expMs + GRACE_DAYS * DAY_MS;
-            if (nowMs <= graceEndMs) return { mode: 'GRACE', graceLeft: Math.max(1, Math.ceil((graceEndMs - nowMs) / DAY_MS)), label: `Expired — 7-day Offline Grace (${Math.max(1, Math.ceil((graceEndMs - nowMs) / DAY_MS))}d left)` };
-            return { mode: 'LOCKED', label: `Expired on ${s.licenseExpiry} (Grace ended).` };
-        }
-
-        function guardAction(name) {
-            if (!isRoleUnlocked()) { applyBranding(); toast(`Role Locked: Enter PIN for ${name}`); return false; }
-            const lic = evaluateLicense();
-            if (lic.mode === 'LOCKED') { applyBranding(); toast(`Blocked: ${lic.label}`); return false; }
-            return true;
-        }
-
-        function syncCurrentAccountToRegistry() {
-            const accId = state.settings.accountId || 'acc_default_1';
-            state.settings.accountId = accId;
-            const entry = { accountId: accId, updatedAt: new Date().toISOString(), settings: { ...state.settings }, patients: state.patients, medicines: state.medicines };
-            const idx = state.accounts.findIndex(a => a.accountId === accId);
-            if (idx === -1) state.accounts.unshift(entry); else state.accounts[idx] = entry;
-            localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(state.accounts));
-        }
-
-        function loadState() {
-            try {
-                const p = JSON.parse(localStorage.getItem(STORAGE_KEYS.patients));
-                const m = JSON.parse(localStorage.getItem(STORAGE_KEYS.medicines));
-                const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings));
-                const acc = JSON.parse(localStorage.getItem(STORAGE_KEYS.accounts));
-                state.patients = Array.isArray(p) ? p : getDemoPatients();
-                state.medicines = Array.isArray(m) && m.length ? m : [...DEFAULT_MEDICINES];
-                state.settings = { ...DEFAULT_SETTINGS, ...(s || {}) };
-                state.accounts = Array.isArray(acc) ? acc : [];
-            } catch { state.patients = getDemoPatients(); state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS }; state.accounts = []; }
-            const nowMs = Date.now();
-            if (state.settings.lastSeenAt && nowMs < state.settings.lastSeenAt - 300000) state.settings.clockTampered = true;
-            if (!state.settings.clockTampered) state.settings.lastSeenAt = nowMs;
-            saveState();
-        }
-
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.patients, JSON.stringify(state.patients));
-                localStorage.setItem(STORAGE_KEYS.medicines, JSON.stringify(state.medicines));
-                localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
-                syncCurrentAccountToRegistry();
-            } catch { toast('Storage limit reached'); }
-        }
-
-        function toast(msg) {
-            const el = document.getElementById('toast');
-            el.textContent = msg; el.classList.remove('opacity-0');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2600);
-        }
-
-        function applyBranding() {
-            const s = state.settings;
-            document.body.setAttribute('data-theme', s.theme || 'teal');
-            document.getElementById('hdrLogo').textContent = s.logo || '🏥';
-            document.getElementById('hdrClinicName').textContent = s.clinicName;
-            document.getElementById('hdrDoctorInfo').textContent = `${s.doctorName} • ${s.degree}`;
-            const lic = evaluateLicense();
-            const licOverlay = document.getElementById('licenseLockOverlay');
-            const roleOverlay = document.getElementById('roleLockOverlay');
-            const banner = document.getElementById('licenseBanner');
-            const pill = document.getElementById('hdrLicensePill');
-            if (lic.mode === 'LOCKED') {
-                licOverlay.classList.remove('hidden'); licOverlay.classList.add('flex');
-                roleOverlay.classList.add('hidden'); roleOverlay.classList.remove('flex');
-                document.getElementById('lockReasonText').textContent = lic.label;
-                banner.className = 'px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2 bg-rose-600 text-white';
-                banner.classList.remove('hidden');
-                document.getElementById('licenseBannerText').textContent = `LOCKED: ${lic.label}`;
-                pill.textContent = 'Locked';
-            } else {
-                licOverlay.classList.add('hidden'); licOverlay.classList.remove('flex');
-                if (!isRoleUnlocked()) { roleOverlay.classList.remove('hidden'); roleOverlay.classList.add('flex'); }
-                else { roleOverlay.classList.add('hidden'); roleOverlay.classList.remove('flex'); }
-                if (lic.mode === 'GRACE') {
-                    banner.className = 'px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2 bg-amber-500 text-slate-950';
-                    banner.classList.remove('hidden');
-                    document.getElementById('licenseBannerText').textContent = `⚠️ ${lic.label}`;
-                    pill.textContent = `Grace (${lic.graceLeft}d)`;
-                } else { banner.classList.add('hidden'); pill.textContent = lic.label; }
-            }
-        }
-
-        function requestRoleSwitch(targetRole) {
-            if (targetRole === 'admin' && state.unlockedRoles.admin) { openSettings(); return; }
-            if (targetRole !== 'admin' && state.unlockedRoles[targetRole]) { applyRole(targetRole); return; }
-            state.pendingRoleTarget = targetRole;
-            document.getElementById('pinModalTitle').textContent = targetRole === 'admin' ? 'Admin Panel PIN' : targetRole === 'doctor' ? 'Doctor Cabin PIN' : 'Staff PIN';
-            document.getElementById('pinInput').value = '';
-            document.getElementById('pinError').classList.add('hidden');
-            const m = document.getElementById('pinModal'); m.classList.remove('hidden'); m.classList.add('flex');
-            setTimeout(() => document.getElementById('pinInput').focus(), 60);
-        }
-
-        function closePinModal() { const m = document.getElementById('pinModal'); m.classList.add('hidden'); m.classList.remove('flex'); state.pendingRoleTarget = null; }
-
-        function verifyPin(e) {
-            e.preventDefault();
-            const entered = document.getElementById('pinInput').value.trim();
-            const target = state.pendingRoleTarget;
-            const expected = target === 'admin' ? (state.settings.adminPin || '3333') : target === 'doctor' ? (state.settings.doctorPin || '2222') : (state.settings.staffPin || '1111');
-            if (entered === expected) {
-                state.unlockedRoles[target] = true;
-                closePinModal();
-                if (target === 'admin') { populateSettingsModal(); renderAdminAccounts(); const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
-                else applyRole(target);
-                toast(`${target.toUpperCase()} unlocked`);
-            } else document.getElementById('pinError').classList.remove('hidden');
-        }
-
-        function lockSession() { state.unlockedRoles = { reception: false, doctor: false, admin: false }; updateRoleUI(); applyBranding(); toast('Role locked'); }
-        function lockAdminSession() { state.unlockedRoles.admin = false; closeSettings(); toast('Admin locked'); }
-        function applyRole(role) { state.role = role; state.filter = role === 'doctor' ? 'sent_to_doctor' : 'all'; syncFilterButtons(); updateRoleUI(); applyBranding(); renderQueue(); }
-        function updateRoleUI() {
-            const isDoc = state.role === 'doctor';
-            document.getElementById('roleReception').className = !isDoc ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5' : 'py-2 px-3 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10 flex items-center justify-center gap-1.5';
-            document.getElementById('roleDoctor').className = isDoc ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5' : 'py-2 px-3 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10 flex items-center justify-center gap-1.5';
-            document.getElementById('roleBannerText').innerHTML = `Active Mode: <b>${isDoc ? 'Doctor Cabin' : 'Reception / Staff'} (${isRoleUnlocked() ? 'Unlocked' : 'Locked'})</b>`;
-        }
-
-        function switchTab(tab) {
-            if (!guardAction('Tab Switch')) return;
-            state.tab = tab;
-            ['opd', 'patients', 'medicines', 'reports'].forEach(t => {
-                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-                const d = document.getElementById(`dtab-${t}`); if (d) d.className = t === tab ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-900' : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10';
-                const m = document.getElementById(`mnav-${t}`); if (m) m.className = t === tab ? 'flex flex-col items-center py-1 px-3 rounded-xl text-[11px] font-bold brand-text' : 'flex flex-col items-center py-1 px-3 rounded-xl text-[11px] font-semibold text-slate-500';
-            });
-            renderAll();
-        }
-
-        function setFilter(f) { if (!guardAction('Filter')) return; state.filter = f; syncFilterButtons(); renderQueue(); }
-        function syncFilterButtons() { ['all', 'waiting', 'sent_to_doctor', 'completed', 'pending'].forEach(f => { document.getElementById(`flt-${f}`).className = f === state.filter ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shrink-0' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 shrink-0'; }); }
-        function setReportScope(s) { if (!guardAction('Report')) return; state.reportScope = s; renderStats(); }
-        function nextToken() { const todays = state.patients.filter(p => p.date === todayISO()); return todays.length ? Math.max(...todays.map(p => Number(p.token) || 0)) + 1 : 1; }
-
-        function renderStats() {
-            const t = todayISO(), todays = state.patients.filter(p => p.date === t);
-            document.getElementById('statTotal').textContent = todays.length;
-            document.getElementById('statSent').textContent = todays.filter(p => p.status === 'sent_to_doctor').length;
-            document.getElementById('doctorBadge').textContent = todays.filter(p => p.status === 'sent_to_doctor').length;
-            document.getElementById('statDone').textContent = todays.filter(p => p.status === 'completed').length;
-            document.getElementById('statPaid').textContent = `₹${todays.filter(p => p.payStatus === 'Paid').reduce((s, p) => s + (Number(p.grandTotal ?? p.fee) || 0), 0)}`;
-            const pool = state.reportScope === 'today' ? todays : state.patients;
-            const cash = pool.filter(p => p.payStatus === 'Paid' && p.payMode === 'Cash').reduce((s, p) => s + (Number(p.grandTotal ?? p.fee) || 0), 0);
-            const upi = pool.filter(p => p.payStatus === 'Paid' && p.payMode === 'UPI').reduce((s, p) => s + (Number(p.grandTotal ?? p.fee) || 0), 0);
-            const pending = pool.filter(p => p.payStatus !== 'Paid').reduce((s, p) => s + (Number(p.grandTotal ?? p.fee) || 0), 0);
-            document.getElementById('repCash').textContent = `₹${cash}`; document.getElementById('repUPI').textContent = `₹${upi}`; document.getElementById('repPaid').textContent = `₹${cash + upi}`; document.getElementById('repPending').textContent = `₹${pending}`;
-        }
-
-        function renderQueue() {
-            const t = todayISO(), q = (document.getElementById('searchOPD').value || '').trim().toLowerCase();
-            const rows = state.patients.filter(p => p.date === t && (state.filter === 'all' || (state.filter === 'pending' ? p.payStatus !== 'Paid' : p.status === state.filter)) && (!q || p.name.toLowerCase().includes(q) || (p.mobile || '').includes(q) || String(p.token) === q));
-            const list = document.getElementById('queueList'), empty = document.getElementById('queueEmpty');
-            if (!rows.length) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
-            empty.classList.add('hidden');
-            list.innerHTML = rows.map(p => {
-                const total = Number(p.grandTotal ?? p.fee) || 0;
-                const badge = p.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : p.status === 'sent_to_doctor' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800';
-                const actionBtn = state.role === 'reception' && p.status === 'waiting' ? `<button onclick="passToDoctor('${p.id}')" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Pass to Doctor ➡️</button>` : `<button onclick="openPatientModal('${p.id}')" class="flex-1 py-2 rounded-xl brand-bg text-white text-xs font-bold">${state.role === 'doctor' ? 'Consult / Rx' : 'Edit / Vitals'}</button>`;
-                return `<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2.5">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-3 min-w-0"><div class="w-11 h-11 rounded-xl brand-bg text-white flex flex-col items-center justify-center shrink-0"><span class="text-[9px]">TKN</span><span class="font-extrabold text-sm">#${p.token}</span></div><div class="min-w-0"><h3 class="font-bold text-sm truncate">${esc(p.name)}</h3><p class="text-[11px] text-slate-500">${p.age || '-'}Y • ${esc(p.gender)} • ${esc(p.mobile || '-')}</p></div></div>
-                        <div class="text-right shrink-0"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${p.status}</span><button onclick="togglePay('${p.id}')" class="block mt-1 text-[10px] font-bold ${p.payStatus === 'Paid' ? 'text-emerald-700' : 'text-rose-600'}">₹${total} • ${p.payStatus === 'Paid' ? p.payMode : 'Pending'}</button></div>
-                    </div>
-                    ${p.rx ? `<pre class="text-[11px] bg-slate-50 p-2 rounded-xl border whitespace-pre-wrap font-sans">${esc(p.rx)}</pre>` : ''}
-                    ${(p.medBillTotal || 0) > 0 ? `<p class="text-[11px] font-bold text-emerald-800">🧾 Fee ₹${p.fee} + Med Bill ₹${p.medBillTotal} = Total ₹${total}</p>` : ''}
-                    <div class="flex items-center gap-1.5 pt-1">${actionBtn}<button onclick="openPrint('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🖨️ Print</button><button onclick="shareWhatsApp('${p.id}')" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold">💬 WA</button><button onclick="deletePatient('${p.id}')" class="px-2.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">🗑️</button></div>
-                </div>`;
-            }).join('');
-        }
-
-        function renderHistory() {
-            const q = (document.getElementById('searchHistory').value || '').trim().toLowerCase();
-            const map = new Map();
-            state.patients.forEach(p => { const k = (p.mobile || p.name).toLowerCase(); if (!map.has(k)) map.set(k, { ...p, visits: 1 }); else map.get(k).visits += 1; });
-            document.getElementById('historyList').innerHTML = [...map.values()].filter(p => !q || p.name.toLowerCase().includes(q) || (p.mobile || '').includes(q)).map(p => `<div class="bg-white p-4 rounded-2xl border flex items-center justify-between gap-2"><div><h3 class="font-bold text-sm">${esc(p.name)}</h3><p class="text-xs text-slate-500">${esc(p.mobile || '-')} • ${p.visits} visit(s)</p></div><div class="flex gap-1.5"><button onclick="revisit('${p.id}')" class="px-3.5 py-2 brand-bg text-white rounded-xl text-xs font-bold">+ Re-visit</button><button onclick="deletePatient('${p.id}')" class="px-2.5 py-2 bg-rose-50 text-rose-700 rounded-xl text-xs font-bold">🗑️</button></div></div>`).join('');
-        }
-
-        function deletePatient(id) {
-            if (!guardAction('Delete')) return;
-            const target = state.patients.find(p => String(p.id) === String(id));
-            if (!target || !confirm(`"${target.name}" Delete કરવો છે?`)) return;
-            state.patients = state.patients.filter(p => String(p.id) !== String(target.id));
-            saveState(); renderAll(); toast(`${target.name} deleted`);
-        }
-
-        function renderMedicines() {
-            document.getElementById('medicineList').innerHTML = state.medicines.map(m => `<div class="bg-white p-3 rounded-2xl border flex items-center justify-between gap-2"><div><p class="font-bold text-xs">${esc(m.type)}: ${esc(m.name)} (${esc(m.dose)}) — <b>₹${Number(m.price) || 0}</b></p><p class="text-[11px] text-slate-500">${esc(m.freq)}</p></div><button onclick="deleteMedicine('${m.id}')" class="text-xs text-rose-600 font-bold px-2 py-1">✕</button></div>`).join('');
-        }
-
-        function addMedicine(e) {
-            e.preventDefault(); if (!guardAction('Add Medicine')) return;
-            const name = document.getElementById('medName').value.trim(); if (!name) return;
-            state.medicines.unshift({ id: 'm_' + Date.now(), name, dose: document.getElementById('medDose').value.trim() || '500mg', freq: document.getElementById('medFreq').value.trim() || '1-0-1', type: document.getElementById('medType').value, price: Math.max(0, Number(document.getElementById('medPrice').value) || 0) });
-            ['medName', 'medDose', 'medFreq', 'medPrice'].forEach(id => document.getElementById(id).value = '');
-            saveState(); renderMedicines(); toast('Medicine added');
-        }
-
-        function deleteMedicine(id) { if (!guardAction('Delete Medicine')) return; state.medicines = state.medicines.filter(m => m.id !== id); saveState(); renderMedicines(); }
-        function addRxLine(line) { const ta = document.getElementById('pRx'); ta.value = ta.value ? `${ta.value.trim()}\n• ${line}` : `• ${line}`; }
-
-        function renderRxChips() {
-            document.getElementById('rxChips').innerHTML = state.medicines.map(m => `<button type="button" onclick="addMedicineToBill('${m.id}')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:border-teal-500">+ ${esc(m.name)} (₹${Number(m.price) || 0})</button>`).join('');
-        }
-
-        function addMedicineToBill(medId) {
-            const m = state.medicines.find(x => x.id === medId); if (!m) return;
-            const ex = draftMedItems.find(x => x.medId === m.id);
-            if (ex) ex.qty += 1; else draftMedItems.push({ medId: m.id, name: m.name, type: m.type, dose: m.dose, freq: m.freq, rate: Number(m.price) || 0, qty: 1 });
-            addRxLine(`${m.type}: ${m.name} (${m.dose}) — ${m.freq}`);
-            renderMedBillRows();
-        }
-
-        function updateMedQty(idx, delta) { const x = draftMedItems[idx]; if (!x) return; x.qty += delta; if (x.qty <= 0) draftMedItems.splice(idx, 1); renderMedBillRows(); }
-
-        function recalcMedBill() {
-            const sub = draftMedItems.reduce((s, x) => s + (Number(x.rate) || 0) * (Number(x.qty) || 0), 0);
-            const gstPct = Math.max(0, Number(document.getElementById('pMedGst').value) || 0);
-            const gstAmt = Math.round((sub * gstPct) / 100);
-            const medTotal = sub + gstAmt;
-            const consultFee = Number(document.getElementById('pFee').value) || 0;
-            document.getElementById('medSubTotal').textContent = sub;
-            document.getElementById('medGstAmt').textContent = gstAmt;
-            document.getElementById('medGrandTotal').textContent = medTotal;
-            document.getElementById('consultFeeView').textContent = consultFee;
-            document.getElementById('grandTotalView').textContent = consultFee + medTotal;
-            return { sub, gstPct, gstAmt, medTotal, consultFee, grandTotal: consultFee + medTotal };
-        }
-
-        function renderMedBillRows() {
-            const wrap = document.getElementById('medBillRows');
-            if (!draftMedItems.length) { wrap.innerHTML = '<p class="text-[11px] text-slate-500">Chips પર ટેપ કરીને bill માં દવા ઉમેરો.</p>'; recalcMedBill(); return; }
-            wrap.innerHTML = draftMedItems.map((x, idx) => `<div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-emerald-200"><span class="font-bold">${esc(x.name)} <span class="text-[10px] text-slate-500">₹${x.rate} × ${x.qty}</span></span><div class="flex items-center gap-1"><button type="button" onclick="updateMedQty(${idx},-1)" class="w-6 h-6 rounded bg-slate-100 font-bold">-</button><span class="px-1 font-bold">${x.qty}</span><button type="button" onclick="updateMedQty(${idx},1)" class="w-6 h-6 rounded bg-slate-100 font-bold">+</button><span class="ml-1 font-extrabold text-emerald-800">₹${x.rate * x.qty}</span></div></div>`).join('');
-            recalcMedBill();
-        }
-
-        function passToDoctor(id) { if (!guardAction('Pass')) return; const p = state.patients.find(x => x.id === id); if (!p) return; p.status = 'sent_to_doctor'; saveState(); renderAll(); }
-        function togglePay(id) { if (!guardAction('Pay')) return; const p = state.patients.find(x => x.id === id); if (!p) return; p.payStatus = p.payStatus === 'Paid' ? 'Pending' : 'Paid'; saveState(); renderAll(); }
-        function revisit(id) { const src = state.patients.find(x => x.id === id); if (!src) return; openPatientModal(); document.getElementById('pName').value = src.name; document.getElementById('pMobile').value = src.mobile || ''; document.getElementById('pAge').value = src.age || ''; document.getElementById('pGender').value = src.gender || 'પુરુષ'; }
-
-        function openPatientModal(id = null) {
-            if (!guardAction('Token')) return;
-            draftMedItems = [];
-            ['editId', 'pName', 'pMobile', 'pAge', 'pBP', 'pTemp', 'pWeight', 'pSpo2', 'pComplaint', 'pDiagnosis', 'pRx', 'pNotes', 'pFollowUp'].forEach(k => document.getElementById(k).value = '');
-            document.getElementById('pGender').value = 'પુરુષ'; document.getElementById('pFee').value = state.settings.defaultFee || 200;
-            document.getElementById('pPayMode').value = 'Cash'; document.getElementById('pPayStatus').value = 'Paid'; document.getElementById('pMedGst').value = 0;
-            document.getElementById('modalTokenNum').textContent = nextToken();
-            if (id) {
-                const p = state.patients.find(x => x.id === id);
-                if (p) {
-                    document.getElementById('editId').value = p.id; document.getElementById('modalTokenNum').textContent = p.token;
-                    ['pName', 'pMobile', 'pAge', 'pBP', 'pTemp', 'pWeight', 'pSpo2', 'pComplaint', 'pDiagnosis', 'pRx', 'pNotes', 'pFollowUp'].forEach(k => document.getElementById(k).value = p[k.slice(1).toLowerCase()] || p[k.replace(/^p/, '').toLowerCase()] || '');
-                    document.getElementById('pName').value = p.name || ''; document.getElementById('pMobile').value = p.mobile || ''; document.getElementById('pAge').value = p.age || '';
-                    document.getElementById('pGender').value = p.gender || 'પુરુષ'; document.getElementById('pFee').value = p.fee || 0;
-                    document.getElementById('pPayMode').value = p.payMode || 'Cash'; document.getElementById('pPayStatus').value = p.payStatus || 'Paid';
-                    document.getElementById('pMedGst').value = p.medGstPct || 0;
-                    draftMedItems = Array.isArray(p.medItems) ? [...p.medItems] : [];
-                }
-            }
-            renderRxChips(); renderMedBillRows();
-            const m = document.getElementById('patientModal'); m.classList.remove('hidden'); m.classList.add('flex');
-        }
-
-        function closePatientModal() { const m = document.getElementById('patientModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-// 1) Status & BMI helpers
-function calcBMI(weightKg, heightCm) {
-    const w = Number(weightKg), h = Number(heightCm) / 100;
-    if (!w || !h) return '';
-    return (w / (h * h)).toFixed(1);
-}
-
-function passToDoctor(id) {
-    const p = state.patients.find(x => x.id === id);
-    if (!p) return;
-    p.status = 'waiting_doctor';
-    saveState();
-    renderAll();
-    toast('Sent to Doctor');
-}
-
-// 2) Role-based form visibility inside Patient Modal
-function applyPatientModalRoleLock() {
-    const isDoctor = state.role === 'doctor' || !!state.unlockedRoles.doctor;
-    const docSection = document.getElementById('doctorClinicalSection'); // Diagnosis, Rx, Med Bill wrap
-    if (docSection) {
-        docSection.classList.toggle('opacity-60', !isDoctor);
-        docSection.querySelectorAll('input, textarea, select, button[data-doc-only]').forEach(el => {
-            el.disabled = !isDoctor;
-        });
+    function load() {
+      try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)); if (d) state = { ...state, ...d, draftMeds: [] }; } catch {}
     }
-}
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ role: state.role, patients: state.patients })); }
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const calcBMI = (w, h) => (!w || !h) ? '' : (Number(w) / Math.pow(Number(h) / 100, 2)).toFixed(1);
 
-// 3) Collect form with Reception vs Doctor fields
-function collectPatientFormWithWorkflow(existing = null) {
-    const weight = document.getElementById('pWeight')?.value.trim() || '';
-    const height = document.getElementById('pHeight')?.value.trim() || '';
-    const bmi = calcBMI(weight, height);
+    function setRole(role) {
+      state.role = role;
+      save();
+      render();
+    }
 
-    const isDoctor = state.role === 'doctor' || !!state.unlockedRoles.doctor;
-    const fee = Number(document.getElementById('pFee')?.value || state.settings.defaultFee || 0);
-    const medBillTotal = Number(window.draftMedBillTotal ?? existing?.medBillTotal ?? 0);
-    const grandTotal = fee + medBillTotal;
+    function updateBMIPreview() {
+      document.getElementById('pBMI').value = calcBMI(document.getElementById('pWeight').value, document.getElementById('pHeight').value);
+    }
 
-    const diagnosis = isDoctor
-        ? (document.getElementById('pDiagnosis')?.value.trim() || '')
-        : (existing?.diagnosis || '');
-    const rx = isDoctor
-        ? (document.getElementById('pRx')?.value.trim() || '')
-        : (existing?.rx || '');
+    function addMedItem() {
+      if (state.role !== 'doctor') return;
+      const name = document.getElementById('mName').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('mQty').value || 1));
+      const rate = Math.max(0, Number(document.getElementById('mRate').value || 0));
+      if (!name) return;
+      state.draftMeds.push({ name, qty, rate, amount: qty * rate });
+      document.getElementById('mName').value = '';
+      renderDraftMeds();
+      recalcTotal();
+    }
 
-    let status = existing?.status || 'waiting_doctor';
-    if (state.role === 'reception' && !existing) {
+    function removeMedItem(i) {
+      if (state.role !== 'doctor') return;
+      state.draftMeds.splice(i, 1);
+      renderDraftMeds();
+      recalcTotal();
+    }
+
+    function renderDraftMeds() {
+      document.getElementById('medList').innerHTML = state.draftMeds.map((m, i) =>
+        `<div class="flex justify-between items-center bg-white px-2.5 py-1.5 rounded border">
+          <span>${esc(m.name)} × ${m.qty} @ ₹${m.rate} = <b>₹${m.amount.toFixed(2)}</b></span>
+          <button type="button" onclick="removeMedItem(${i})" class="text-rose-600 font-bold">✕</button>
+        </div>`
+      ).join('');
+    }
+
+    function recalcTotal() {
+      const fee = Number(document.getElementById('pFee').value || 0);
+      const gst = Number(document.getElementById('pGst').value || 0);
+      const sub = state.draftMeds.reduce((s, m) => s + Number(m.amount || 0), 0);
+      const medTotal = sub + (sub * gst / 100);
+      document.getElementById('medTotalLbl').textContent = '₹' + medTotal.toFixed(2);
+      document.getElementById('grandTotalLbl').textContent = '₹' + (fee + medTotal).toFixed(2);
+      return { fee, gst, medTotal, grandTotal: fee + medTotal };
+    }
+
+    function openPatientModal(id = null) {
+      const p = id ? state.patients.find(x => x.id === id) : null;
+      document.getElementById('pId').value = p?.id || '';
+      document.getElementById('pName').value = p?.name || '';
+      document.getElementById('pMobile').value = p?.mobile || '';
+      document.getElementById('pFee').value = p?.fee ?? 200;
+      document.getElementById('pWeight').value = p?.weight || '';
+      document.getElementById('pHeight').value = p?.height || '';
+      updateBMIPreview();
+      document.getElementById('pComplaint').value = p?.complaint || '';
+      document.getElementById('pDiagnosis').value = p?.diagnosis || '';
+      document.getElementById('pRx').value = p?.rx || '';
+      document.getElementById('pGst').value = p?.gst ?? 0;
+      document.getElementById('pComplete').checked = p?.status === 'completed';
+      state.draftMeds = p?.medItems ? JSON.parse(JSON.stringify(p.medItems)) : [];
+      renderDraftMeds();
+      recalcTotal();
+
+      const isDoc = state.role === 'doctor';
+      document.querySelectorAll('[data-doc]').forEach(el => el.disabled = !isDoc);
+      document.getElementById('doctorLockBadge').textContent = isDoc ? 'Doctor Editable' : 'Locked for Reception';
+      document.getElementById('modalTitle').textContent = p ? `Edit #${p.token} — ${p.name}` : 'New Patient (Reception)';
+      document.getElementById('submitBtn').textContent = isDoc ? 'Save Clinical & Bill' : 'Save & Pass to Doctor';
+
+      const m = document.getElementById('patientModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closePatientModal() {
+      const m = document.getElementById('patientModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function savePatient(e) {
+      e.preventDefault();
+      const id = document.getElementById('pId').value;
+      const existing = id ? state.patients.find(x => x.id === id) : null;
+      const isDoc = state.role === 'doctor';
+      const weight = document.getElementById('pWeight').value.trim();
+      const height = document.getElementById('pHeight').value.trim();
+      const bmi = calcBMI(weight, height);
+      const fee = Number(document.getElementById('pFee').value || 0);
+
+      let medItems = existing?.medItems || [];
+      let gst = existing?.gst ?? 0;
+      let medTotal = existing?.medBillTotal ?? 0;
+      let grandTotal = fee + medTotal;
+      let diagnosis = existing?.diagnosis || '';
+      let rx = existing?.rx || '';
+      let status = existing?.status || 'waiting_doctor';
+
+      if (isDoc) {
+        const calc = recalcTotal();
+        medItems = JSON.parse(JSON.stringify(state.draftMeds));
+        gst = calc.gst;
+        medTotal = calc.medTotal;
+        grandTotal = calc.grandTotal;
+        diagnosis = document.getElementById('pDiagnosis').value.trim();
+        rx = document.getElementById('pRx').value.trim();
+        status = document.getElementById('pComplete').checked ? 'completed' : 'in_consultation';
+      } else {
         status = 'waiting_doctor';
-    } else if (isDoctor && (diagnosis || rx || medBillTotal > 0)) {
-        status = document.getElementById('pMarkCompleted')?.checked ? 'completed' : 'in_consultation';
-    }
+      }
 
-    return {
-        ...(existing || {}),
+      const record = {
         id: existing?.id || ('pt_' + Date.now()),
-        date: existing?.date || todayISO(),
         token: existing?.token || (state.patients.length + 1),
+        date: existing?.date || new Date().toISOString().slice(0, 10),
         name: document.getElementById('pName').value.trim(),
         mobile: document.getElementById('pMobile').value.trim(),
-        weight,
-        height,
-        bmi,
-        fee,
-        diagnosis,
-        rx,
-        medItems: isDoctor ? (window.draftMedItems || existing?.medItems || []) : (existing?.medItems || []),
-        medBillTotal,
-        grandTotal,
-        status
-    };
-}
+        weight, height, bmi,
+        complaint: document.getElementById('pComplaint').value.trim(),
+        fee, gst, medItems, medBillTotal: medTotal, grandTotal,
+        diagnosis, rx, status
+      };
 
-// 4) Unified Letterhead Print (Prescription + Bill together)
-function buildLetterheadHTML(p) {
-    const s = state.settings;
-    const items = Array.isArray(p.medItems) ? p.medItems : [];
-    const fee = Number(p.fee || 0);
-    const medTotal = Number(p.medBillTotal || 0);
-    const grandTotal = Number(p.grandTotal ?? (fee + medTotal));
+      if (existing) state.patients = state.patients.map(x => x.id === id ? record : x);
+      else state.patients.unshift(record);
 
-    const medRows = items.length
-        ? items.map((m, i) => `
-            <tr>
-                <td class="py-1 border-b">${i + 1}</td>
-                <td class="py-1 border-b">${esc(m.name)}</td>
-                <td class="py-1 border-b text-right">${m.qty}</td>
-                <td class="py-1 border-b text-right">₹${Number(m.rate || 0).toFixed(2)}</td>
-                <td class="py-1 border-b text-right">₹${Number(m.amount || (m.qty * m.rate) || 0).toFixed(2)}</td>
-            </tr>`).join('')
-        : `<tr><td colspan="5" class="py-2 text-slate-500">No itemized medicines</td></tr>`;
+      save();
+      closePatientModal();
+      render();
+    }
 
-    return `
-    <div class="max-w-3xl mx-auto bg-white text-slate-900 p-6 border rounded-xl">
-        <div class="flex justify-between items-start border-b pb-3">
-            <div>
-                <h2 class="text-xl font-extrabold">${esc(s.logo || '🏥')} ${esc(s.clinicName || 'Clinic Pro')}</h2>
-                <p class="text-xs text-slate-600">${esc(s.doctorName || '')} ${s.degree ? '(' + esc(s.degree) + ')' : ''}</p>
-                <p class="text-xs text-slate-500">${esc(s.address || '')} ${s.phone ? '• ' + esc(s.phone) : ''}</p>
-            </div>
-            <div class="text-right text-xs">
-                <p><b>Token:</b> #${esc(p.token)}</p>
-                <p><b>Date:</b> ${esc(p.date || todayISO())}</p>
-            </div>
-        </div>
+    function openPrint(id) {
+      const p = state.patients.find(x => x.id === id);
+      if (!p || p.status !== 'completed') return alert('Consultation complete થયા પછી જ Print થશે.');
+      const rows = (p.medItems || []).map((m, i) =>
+        `<tr><td class="py-1 border-b">${i+1}</td><td class="py-1 border-b">${esc(m.name)}</td><td class="py-1 border-b text-right">${m.qty}</td><td class="py-1 border-b text-right">₹${Number(m.rate).toFixed(2)}</td><td class="py-1 border-b text-right">₹${Number(m.amount).toFixed(2)}</td></tr>`
+      ).join('') || `<tr><td colspan="5" class="py-2 text-slate-500">No medicines billed</td></tr>`;
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-lg mt-3">
+      document.getElementById('printSheet').innerHTML = `
+        <div id="printSheet" class="border rounded-xl p-6 space-y-4">
+          <div class="flex justify-between border-b pb-3">
+            <div><h2 class="text-xl font-extrabold">🏥 Clinic Pro</h2><p class="text-xs text-slate-500">Prescription & Tax/Itemized Bill</p></div>
+            <div class="text-xs text-right"><b>Token #${p.token}</b><br/>Date: ${esc(p.date)}</div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-lg">
             <div><b>Patient:</b> ${esc(p.name)}</div>
             <div><b>Mobile:</b> ${esc(p.mobile || '-')}</div>
-            <div><b>Wt / Ht:</b> ${esc(p.weight || '-')} kg / ${esc(p.height || '-')} cm</div>
+            <div><b>Wt/Ht:</b> ${esc(p.weight || '-')}kg / ${esc(p.height || '-')}cm</div>
             <div><b>BMI:</b> ${esc(p.bmi || '-')}</div>
-        </div>
-
-        <div class="mt-4">
-            <h3 class="text-sm font-bold border-b pb-1">Diagnosis & Prescription (Rx)</h3>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm border-b pb-1">Prescription (Rx)</h3>
             <p class="text-xs mt-2"><b>Diagnosis:</b> ${esc(p.diagnosis || '-')}</p>
-            <pre class="text-xs whitespace-pre-wrap font-sans mt-2 bg-slate-50 p-3 rounded-lg">${esc(p.rx || '-')}</pre>
-        </div>
-
-        <div class="mt-5">
-            <h3 class="text-sm font-bold border-b pb-1">Bill Summary</h3>
-            <table class="w-full text-xs mt-2 border-collapse">
-                <thead>
-                    <tr class="border-b text-slate-600">
-                        <th class="text-left py-1">#</th>
-                        <th class="text-left py-1">Medicine</th>
-                        <th class="text-right py-1">Qty</th>
-                        <th class="text-right py-1">Rate</th>
-                        <th class="text-right py-1">Amount</th>
-                    </tr>
-                </thead>
-                <tbody>${medRows}</tbody>
-            </table>
-            <div class="mt-3 text-xs text-right space-y-1">
-                <p>Consultation Fee: <b>₹${fee.toFixed(2)}</b></p>
-                <p>Medicine Bill (incl. GST if applied): <b>₹${medTotal.toFixed(2)}</b></p>
-                <p class="text-sm font-extrabold border-t pt-1">Grand Total: ₹${grandTotal.toFixed(2)}</p>
+            <pre class="text-xs whitespace-pre-wrap font-sans bg-slate-50 p-3 rounded-lg mt-1">${esc(p.rx || '-')}</pre>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm border-b pb-1">Bill Summary</h3>
+            <table class="w-full text-xs mt-2"><thead><tr class="border-b"><th class="text-left">#</th><th class="text-left">Medicine</th><th class="text-right">Qty</th><th class="text-right">Rate</th><th class="text-right">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+            <div class="text-right text-xs mt-3 space-y-1">
+              <div>Consultation Fee: <b>₹${Number(p.fee).toFixed(2)}</b></div>
+              <div>Medicine Bill (incl. ${p.gst || 0}% GST): <b>₹${Number(p.medBillTotal).toFixed(2)}</b></div>
+              <div class="text-sm font-extrabold border-t pt-1">Grand Total: ₹${Number(p.grandTotal).toFixed(2)}</div>
             </div>
-        </div>
-    </div>`;
-}
-        function collectPatientForm(forcedStatus) {
-            const bill = recalcMedBill();
-            return {
-                name: document.getElementById('pName').value.trim(), mobile: document.getElementById('pMobile').value.trim(), age: document.getElementById('pAge').value.trim(), gender: document.getElementById('pGender').value,
-                fee: bill.consultFee, medItems: [...draftMedItems], medGstPct: bill.gstPct, medBillTotal: bill.medTotal, grandTotal: bill.grandTotal,
-                payMode: document.getElementById('pPayMode').value, payStatus: document.getElementById('pPayStatus').value,
-                bp: document.getElementById('pBP').value.trim(), temp: document.getElementById('pTemp').value.trim(), weight: document.getElementById('pWeight').value.trim(), spo2: document.getElementById('pSpo2').value.trim(),
-                complaint: document.getElementById('pComplaint').value.trim(), diagnosis: document.getElementById('pDiagnosis').value.trim(), rx: document.getElementById('pRx').value.trim(), notes: document.getElementById('pNotes').value.trim(), followUp: document.getElementById('pFollowUp').value, status: forcedStatus
-            };
-        }
+          </div>
+        </div>`;
+      const m = document.getElementById('printModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closePrintModal() {
+      const m = document.getElementById('printModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
 
-        function persistPatient(payload, msg) {
-            if (!guardAction('Save')) return; if (!payload.name) return toast('નામ જરૂરી છે');
-            const editId = document.getElementById('editId').value;
-            if (editId) { const i = state.patients.findIndex(x => x.id === editId); if (i !== -1) state.patients[i] = { ...state.patients[i], ...payload }; }
-            else state.patients.unshift({ id: 'p_' + Date.now(), token: nextToken(), date: todayISO(), time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), ...payload });
-            saveState(); closePatientModal(); renderAll(); toast(msg);
-        }
+    function exportCSV() {
+      const rows = ['Token,Date,Name,Mobile,Weight,Height,BMI,Status,Fee,MedBill,Total']
+        .concat(state.patients.map(p => [p.token, p.date, `"${p.name}"`, `"${p.mobile}"`, p.weight, p.height, p.bmi, p.status, p.fee, p.medBillTotal, p.grandTotal].join(',')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+      a.download = 'clinic_opd.csv';
+      a.click();
+    }
 
-        function savePatient(e) { e.preventDefault(); persistPatient(collectPatientForm(state.role === 'reception' && !document.getElementById('pRx').value.trim() ? 'waiting' : 'completed'), 'Saved'); }
-        function saveAndPassToDoctor() { persistPatient(collectPatientForm('sent_to_doctor'), 'Passed to Doctor'); }
+    function render() {
+      document.getElementById('btnReception').className = 'px-3 py-1.5 rounded-xl text-xs font-bold border ' + (state.role === 'reception' ? 'bg-slate-900 text-white' : 'bg-white');
+      document.getElementById('btnDoctor').className = 'px-3 py-1.5 rounded-xl text-xs font-bold border ' + (state.role === 'doctor' ? 'bg-teal-700 text-white' : 'bg-white');
 
-        function buildLetterheadHTML(p) {
-            const lines = (p.rx || '').split('\n').map(l => l.replace(/^[•\-*]\s*/, '').trim()).filter(Boolean);
-            const rows = lines.length ? lines.map((l, i) => `<tr><td class="border px-2 py-1 font-bold">${i + 1}</td><td class="border px-2 py-1">${esc(l)}</td></tr>`).join('') : `<tr><td colspan="2" class="border px-2 py-2 text-slate-400">No Rx</td></tr>`;
-            const total = Number(p.grandTotal ?? p.fee) || 0;
-            return `<div class="flex justify-between border-b-2 border-slate-800 pb-3 mb-3"><div><h2 class="text-xl font-extrabold">${esc(state.settings.logo)} ${esc(state.settings.clinicName)}</h2><p class="text-xs text-slate-600">${esc(state.settings.address)} • ${esc(state.settings.phone)}</p></div><div class="text-right"><p class="font-bold text-sm">${esc(state.settings.doctorName)}</p><p class="text-xs">${esc(state.settings.degree)}</p></div></div>
-                <p class="text-xs mb-2"><b>Token #${p.token}</b> | <b>${esc(p.name)}</b> | ${esc(p.date)}</p>
-                <table class="w-full text-xs border-collapse border mb-3"><thead><tr class="bg-slate-100"><th class="border px-2 py-1 w-10">#</th><th class="border px-2 py-1 text-left">Rx</th></tr></thead><tbody>${rows}</tbody></table>
-                <p class="text-xs"><b>Fee:</b> ₹${p.fee} • <b>Med Bill:</b> ₹${p.medBillTotal || 0} • <b>Grand Total:</b> ₹${total} (${p.payStatus})</p>`;
-        }
+      const waiting = state.patients.filter(p => p.status === 'waiting_doctor').length;
+      const done = state.patients.filter(p => p.status === 'completed').length;
+      const revenue = state.patients.reduce((s, p) => s + Number(p.grandTotal || 0), 0);
 
-        function openPrint(id) { if (!guardAction('Print')) return; const p = state.patients.find(x => x.id === id); if (!p) return; state.printId = id; document.getElementById('print-sheet').innerHTML = buildLetterheadHTML(p); const m = document.getElementById('printModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
-        function closePrintModal() { const m = document.getElementById('printModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-        function triggerPrint() { if (!guardAction('Print')) return; try { window.print(); } catch { openBlobPrintTab(); } }
-        function openBlobPrintTab() { const p = state.patients.find(x => x.id === state.printId); if (!p) return; const blob = new Blob([`<!doctype html><html><body class="p-6">${buildLetterheadHTML(p)}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`], { type: 'text/html' }); const u = URL.createObjectURL(blob); if (!window.open(u, '_blank')) downloadLetterheadHTML(); setTimeout(() => URL.revokeObjectURL(u), 15000); }
-        async function downloadLetterheadHTML() { const p = state.patients.find(x => x.id === state.printId); if (!p) return; const html = `<!doctype html><html><body class="p-6">${buildLetterheadHTML(p)}</body></html>`; const fn = `Rx_${p.token}.html`; try { const f = new File([html], fn, { type: 'text/html' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: fn }); return; } } catch {} const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = fn; a.click(); }
-        function formatRxMessage(p) {
-            const fee = Number(p.fee || 0);
-            const med = Number(p.medBillTotal || 0);
-            const total = Number(p.grandTotal ?? (fee + med));
-            let lines = [`*${state.settings.clinicName}*`, `Token #${p.token} | ${p.name}`];
-            if (p.rx) lines.push(`\n*Rx:*\n${p.rx}`);
-            lines.push(`\nFee: ₹${fee}`);
-            if (med > 0) lines.push(`Medicines: ₹${med}`);
-            lines.push(`*Total: ₹${total}*`);
-            if (state.settings.upiId) lines.push(`UPI: ${state.settings.upiId}`);
-            return lines.join('\n');
-        }
-        function copyRxText() { const p = state.patients.find(x => x.id === state.printId); if (!p) return; const ta = document.createElement('textarea'); ta.value = formatRxMessage(p).replace(/\*/g, ''); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('Copied'); }
-        function shareWhatsApp(id) { const p = state.patients.find(x => x.id === id); if (!p) return; const ph = (p.mobile || '').replace(/\D/g, ''); const wa = ph.length === 10 ? `91${ph}` : ph; window.open(`https://wa.me/${wa}?text=${encodeURIComponent(formatRxMessage(p))}`, '_blank'); }
-        function shareCurrentWhatsApp() { if (state.printId) shareWhatsApp(state.printId); }
+      document.getElementById('statsGrid').innerHTML = [
+        ['Total Patients', state.patients.length],
+        ['Waiting Doctor', waiting],
+        ['Completed', done],
+        ['Total Billing', '₹' + revenue.toFixed(0)]
+      ].map(([k, v]) => `<div class="bg-white rounded-2xl border p-3"><div class="text-xs text-slate-500">${k}</div><div class="text-xl font-extrabold">${v}</div></div>`).join('');
 
-        function populateSettingsModal() { const s = state.settings; ['sLogo', 'sClinic', 'sDoctor', 'sDegree', 'sUPI', 'sTheme', 'sAddress', 'sPhone', 'sStaffPin', 'sDoctorPin', 'sAdminPin', 'sDefaultFee', 'sLicenseKey', 'sLicenseExpiry'].forEach(id => { const k = id[1].toLowerCase() + id.slice(2); document.getElementById(id).value = s[id === 'sClinic' ? 'clinicName' : id === 'sDoctor' ? 'doctorName' : id === 'sUPI' ? 'upiId' : id === 'sDefaultFee' ? 'defaultFee' : id === 'sStaffPin' ? 'staffPin' : id === 'sDoctorPin' ? 'doctorPin' : id === 'sAdminPin' ? 'adminPin' : id === 'sLicenseKey' ? 'licenseKey' : id === 'sLicenseExpiry' ? 'licenseExpiry' : k] ?? ''; }); document.getElementById('sLicenseRevoked').checked = !!s.licenseRevoked; document.getElementById('licenseStatusLabel').textContent = evaluateLicense().mode; }
-        function renderAdminAccounts() { syncCurrentAccountToRegistry(); document.getElementById('adminAccountsList').innerHTML = state.accounts.map(acc => { const s = acc.settings || {}, lic = evaluateLicense(s); return `<div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs font-extrabold">${esc(s.clinicName)} (${esc(s.licenseExpiry || '-')})</p><p class="text-[10px] text-slate-500">${esc(lic.label)} • Patients: ${(acc.patients || []).length}</p></div><div class="flex gap-1.5"><button type="button" onclick="switchAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Switch</button><button type="button" onclick="renewAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+365d</button><button type="button" onclick="toggleRevokeAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold">${s.licenseRevoked ? 'Unrevoke' : 'Revoke'}</button></div></div>`; }).join(''); }
-        function switchAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; state.settings = { ...DEFAULT_SETTINGS, ...f.settings, accountId: id }; state.patients = f.patients || []; state.medicines = f.medicines || [...DEFAULT_MEDICINES]; saveState(); applyBranding(); populateSettingsModal(); renderAdminAccounts(); renderAll(); }
-        function renewAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; f.settings.licenseExpiry = new Date(Date.now() + 365 * DAY_MS).toISOString().split('T')[0]; f.settings.licenseRevoked = false; if (id === state.settings.accountId) state.settings.licenseExpiry = f.settings.licenseExpiry; localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(state.accounts)); applyBranding(); populateSettingsModal(); renderAdminAccounts(); }
-        function toggleRevokeAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; f.settings.licenseRevoked = !f.settings.licenseRevoked; if (id === state.settings.accountId) state.settings.licenseRevoked = f.settings.licenseRevoked; localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(state.accounts)); applyBranding(); populateSettingsModal(); renderAdminAccounts(); }
-        function openSettings() { if (!state.unlockedRoles.admin) { requestRoleSwitch('admin'); return; } populateSettingsModal(); renderAdminAccounts(); const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
-        function closeSettings() { const m = document.getElementById('settingsModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-        function clearClockTamperFlag() { state.settings.clockTampered = false; state.settings.lastSeenAt = Date.now(); saveState(); applyBranding(); toast('Clock reset'); }
-        function saveSettings(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('sLicenseKey').value), rev = document.getElementById('sLicenseRevoked').checked; if (!rev && !isValidLicenseKeyFormat(k)) return toast('Invalid key'); state.settings = { ...state.settings, logo: document.getElementById('sLogo').value.trim() || '🏥', clinicName: document.getElementById('sClinic').value.trim(), doctorName: document.getElementById('sDoctor').value.trim(), degree: document.getElementById('sDegree').value.trim(), upiId: document.getElementById('sUPI').value.trim(), theme: document.getElementById('sTheme').value, address: document.getElementById('sAddress').value.trim(), phone: document.getElementById('sPhone').value.trim(), staffPin: document.getElementById('sStaffPin').value.trim() || '1111', doctorPin: document.getElementById('sDoctorPin').value.trim() || '2222', adminPin: document.getElementById('sAdminPin').value.trim() || '3333', defaultFee: Number(document.getElementById('sDefaultFee').value) || 200, licenseKey: k, licenseExpiry: document.getElementById('sLicenseExpiry').value, licenseRevoked: rev, lastSeenAt: Date.now() }; saveState(); applyBranding(); renderAdminAccounts(); closeSettings(); toast('Saved'); }
-        function openNewClinicModal() { if (!state.unlockedRoles.admin) { requestRoleSwitch('admin'); return; } document.getElementById('ncName').value = ''; document.getElementById('ncDoctor').value = ''; document.getElementById('ncKey').value = 'CP1D-2027-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-0001'; document.getElementById('ncExpiry').value = new Date(Date.now() + 365 * DAY_MS).toISOString().split('T')[0]; const m = document.getElementById('newClinicModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
-        function closeNewClinicModal() { const m = document.getElementById('newClinicModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-        function registerNewClinic(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('ncKey').value); if (!isValidLicenseKeyFormat(k)) return toast('Invalid key'); syncCurrentAccountToRegistry(); state.patients = document.getElementById('ncSeedDemo').checked ? getDemoPatients().slice(0, 1) : []; state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS, accountId: 'acc_' + Date.now(), logo: document.getElementById('ncLogo').value.trim() || '🏥', clinicName: document.getElementById('ncName').value.trim(), doctorName: document.getElementById('ncDoctor').value.trim(), degree: document.getElementById('ncDegree').value.trim() || 'MBBS, MD', staffPin: document.getElementById('ncStaffPin').value.trim() || '1111', doctorPin: document.getElementById('ncDoctorPin').value.trim() || '2222', adminPin: document.getElementById('ncAdminPin').value.trim() || '3333', licenseKey: k, licenseExpiry: document.getElementById('ncExpiry').value, licenseRevoked: false, clockTampered: false, lastSeenAt: Date.now() }; state.role = 'reception'; state.unlockedRoles = { reception: true, doctor: false, admin: true }; saveState(); applyBranding(); renderAdminAccounts(); closeNewClinicModal(); closeSettings(); renderAll(); toast('New clinic activated'); }
-        function exportCSV() {
-            if (!guardAction('CSV')) return;
-            const escCsv = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' | ')}"`;
-            const rows = ['Token,Date,Name,Mobile,Fee,MedBill,Total,Status,Rx'].concat(
-                state.patients.map(p => [p.token, p.date || '', escCsv(p.name), escCsv(p.mobile || ''), p.fee || 0, p.medBillTotal || 0, p.grandTotal ?? p.fee ?? 0, escCsv(p.status), escCsv(p.rx || '')].join(','))
-            );
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-            a.download = `clinic_${todayISO()}.csv`;
-            a.click();
-        }
-        function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `clinic_backup_${todayISO()}.json`; a.click(); }
-        function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.patients) state.patients = d.patients; if (d.medicines) state.medicines = d.medicines; if (d.accounts) state.accounts = d.accounts; if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings }; saveState(); applyBranding(); renderAll(); toast('Restored'); } catch { toast('Invalid JSON'); } }; r.readAsText(f); }
-        function resetDemoData() { if (!state.unlockedRoles.admin || !confirm('Reset Demo Data?')) return; state.patients = getDemoPatients(); state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS, accountId: state.settings.accountId, lastSeenAt: Date.now(), clockTampered: false }; saveState(); applyBranding(); renderAdminAccounts(); closeSettings(); renderAll(); toast('Reset complete'); }
-        function renderAll() { renderStats(); renderQueue(); renderHistory(); renderMedicines(); updateRoleUI(); }
-        document.addEventListener('DOMContentLoaded', () => { loadState(); applyBranding(); renderAll(); });
-    </script>
+      document.getElementById('queueBody').innerHTML = state.patients.map(p => {
+        const badge = p.status === 'completed'
+          ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Completed</span>'
+          : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Waiting Doctor</span>';
+        const printBtn = p.status === 'completed'
+          ? `<button onclick="openPrint('${p.id}')" class="px-2.5 py-1 rounded bg-slate-900 text-white font-bold">Print Rx & Bill</button>`
+          : `<span class="text-slate-400">Pending</span>`;
+        return `<tr class="border-b">
+          <td class="py-2 pr-2 font-bold">#${p.token}</td>
+          <td class="py-2 pr-2"><b>${esc(p.name)}</b><div class="text-[11px] text-slate-500">${esc(p.complaint || '')}</div></td>
+          <td class="py-2 pr-2">${esc(p.weight || '-')}kg / ${esc(p.height || '-')}cm (${esc(p.bmi || '-')})</td>
+          <td class="py-2 pr-2">${badge}</td>
+          <td class="py-2 pr-2 text-right font-bold">₹${Number(p.grandTotal || 0).toFixed(0)}</td>
+          <td class="py-2 text-right space-x-1">
+            <button onclick="openPatientModal('${p.id}')" class="px-2.5 py-1 rounded border font-bold">Open</button>
+            ${printBtn}
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">કોઈ દર્દી નથી — "+ New Patient" થી શરૂ કરો.</td></tr>`;
+    }
+
+    load();
+    render();
+  </script>
 </body>
 </html>
