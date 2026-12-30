@@ -694,7 +694,147 @@
         }
 
         function closePatientModal() { const m = document.getElementById('patientModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+// 1) Status & BMI helpers
+function calcBMI(weightKg, heightCm) {
+    const w = Number(weightKg), h = Number(heightCm) / 100;
+    if (!w || !h) return '';
+    return (w / (h * h)).toFixed(1);
+}
 
+function passToDoctor(id) {
+    const p = state.patients.find(x => x.id === id);
+    if (!p) return;
+    p.status = 'waiting_doctor';
+    saveState();
+    renderAll();
+    toast('Sent to Doctor');
+}
+
+// 2) Role-based form visibility inside Patient Modal
+function applyPatientModalRoleLock() {
+    const isDoctor = state.role === 'doctor' || !!state.unlockedRoles.doctor;
+    const docSection = document.getElementById('doctorClinicalSection'); // Diagnosis, Rx, Med Bill wrap
+    if (docSection) {
+        docSection.classList.toggle('opacity-60', !isDoctor);
+        docSection.querySelectorAll('input, textarea, select, button[data-doc-only]').forEach(el => {
+            el.disabled = !isDoctor;
+        });
+    }
+}
+
+// 3) Collect form with Reception vs Doctor fields
+function collectPatientFormWithWorkflow(existing = null) {
+    const weight = document.getElementById('pWeight')?.value.trim() || '';
+    const height = document.getElementById('pHeight')?.value.trim() || '';
+    const bmi = calcBMI(weight, height);
+
+    const isDoctor = state.role === 'doctor' || !!state.unlockedRoles.doctor;
+    const fee = Number(document.getElementById('pFee')?.value || state.settings.defaultFee || 0);
+    const medBillTotal = Number(window.draftMedBillTotal ?? existing?.medBillTotal ?? 0);
+    const grandTotal = fee + medBillTotal;
+
+    const diagnosis = isDoctor
+        ? (document.getElementById('pDiagnosis')?.value.trim() || '')
+        : (existing?.diagnosis || '');
+    const rx = isDoctor
+        ? (document.getElementById('pRx')?.value.trim() || '')
+        : (existing?.rx || '');
+
+    let status = existing?.status || 'waiting_doctor';
+    if (state.role === 'reception' && !existing) {
+        status = 'waiting_doctor';
+    } else if (isDoctor && (diagnosis || rx || medBillTotal > 0)) {
+        status = document.getElementById('pMarkCompleted')?.checked ? 'completed' : 'in_consultation';
+    }
+
+    return {
+        ...(existing || {}),
+        id: existing?.id || ('pt_' + Date.now()),
+        date: existing?.date || todayISO(),
+        token: existing?.token || (state.patients.length + 1),
+        name: document.getElementById('pName').value.trim(),
+        mobile: document.getElementById('pMobile').value.trim(),
+        weight,
+        height,
+        bmi,
+        fee,
+        diagnosis,
+        rx,
+        medItems: isDoctor ? (window.draftMedItems || existing?.medItems || []) : (existing?.medItems || []),
+        medBillTotal,
+        grandTotal,
+        status
+    };
+}
+
+// 4) Unified Letterhead Print (Prescription + Bill together)
+function buildLetterheadHTML(p) {
+    const s = state.settings;
+    const items = Array.isArray(p.medItems) ? p.medItems : [];
+    const fee = Number(p.fee || 0);
+    const medTotal = Number(p.medBillTotal || 0);
+    const grandTotal = Number(p.grandTotal ?? (fee + medTotal));
+
+    const medRows = items.length
+        ? items.map((m, i) => `
+            <tr>
+                <td class="py-1 border-b">${i + 1}</td>
+                <td class="py-1 border-b">${esc(m.name)}</td>
+                <td class="py-1 border-b text-right">${m.qty}</td>
+                <td class="py-1 border-b text-right">₹${Number(m.rate || 0).toFixed(2)}</td>
+                <td class="py-1 border-b text-right">₹${Number(m.amount || (m.qty * m.rate) || 0).toFixed(2)}</td>
+            </tr>`).join('')
+        : `<tr><td colspan="5" class="py-2 text-slate-500">No itemized medicines</td></tr>`;
+
+    return `
+    <div class="max-w-3xl mx-auto bg-white text-slate-900 p-6 border rounded-xl">
+        <div class="flex justify-between items-start border-b pb-3">
+            <div>
+                <h2 class="text-xl font-extrabold">${esc(s.logo || '🏥')} ${esc(s.clinicName || 'Clinic Pro')}</h2>
+                <p class="text-xs text-slate-600">${esc(s.doctorName || '')} ${s.degree ? '(' + esc(s.degree) + ')' : ''}</p>
+                <p class="text-xs text-slate-500">${esc(s.address || '')} ${s.phone ? '• ' + esc(s.phone) : ''}</p>
+            </div>
+            <div class="text-right text-xs">
+                <p><b>Token:</b> #${esc(p.token)}</p>
+                <p><b>Date:</b> ${esc(p.date || todayISO())}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-3 rounded-lg mt-3">
+            <div><b>Patient:</b> ${esc(p.name)}</div>
+            <div><b>Mobile:</b> ${esc(p.mobile || '-')}</div>
+            <div><b>Wt / Ht:</b> ${esc(p.weight || '-')} kg / ${esc(p.height || '-')} cm</div>
+            <div><b>BMI:</b> ${esc(p.bmi || '-')}</div>
+        </div>
+
+        <div class="mt-4">
+            <h3 class="text-sm font-bold border-b pb-1">Diagnosis & Prescription (Rx)</h3>
+            <p class="text-xs mt-2"><b>Diagnosis:</b> ${esc(p.diagnosis || '-')}</p>
+            <pre class="text-xs whitespace-pre-wrap font-sans mt-2 bg-slate-50 p-3 rounded-lg">${esc(p.rx || '-')}</pre>
+        </div>
+
+        <div class="mt-5">
+            <h3 class="text-sm font-bold border-b pb-1">Bill Summary</h3>
+            <table class="w-full text-xs mt-2 border-collapse">
+                <thead>
+                    <tr class="border-b text-slate-600">
+                        <th class="text-left py-1">#</th>
+                        <th class="text-left py-1">Medicine</th>
+                        <th class="text-right py-1">Qty</th>
+                        <th class="text-right py-1">Rate</th>
+                        <th class="text-right py-1">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>${medRows}</tbody>
+            </table>
+            <div class="mt-3 text-xs text-right space-y-1">
+                <p>Consultation Fee: <b>₹${fee.toFixed(2)}</b></p>
+                <p>Medicine Bill (incl. GST if applied): <b>₹${medTotal.toFixed(2)}</b></p>
+                <p class="text-sm font-extrabold border-t pt-1">Grand Total: ₹${grandTotal.toFixed(2)}</p>
+            </div>
+        </div>
+    </div>`;
+}
         function collectPatientForm(forcedStatus) {
             const bill = recalcMedBill();
             return {
