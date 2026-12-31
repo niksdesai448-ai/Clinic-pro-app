@@ -88,7 +88,7 @@
                 <nav class="hidden md:flex items-center gap-1 bg-white/15 p-1 rounded-2xl">
                     <button onclick="switchTab('opd')" id="dtab-opd" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-900">OPD Queue</button>
                     <button onclick="switchTab('patients')" id="dtab-patients" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10">Patients</button>
-                    <button onclick="switchTab('medicines')" id="dtab-medicines" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10">Medicines</button>
+                    <button onclick="switchTab('medicines')" id="dtab-medicines" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10">Medicines <span id="medAlertBadge" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-rose-600 text-white hidden">0</span></button>
                     <button onclick="switchTab('reports')" id="dtab-reports" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/90 hover:bg-white/10">Reports</button>
                 </nav>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -107,10 +107,14 @@
             </div>
         </header>
 
-        <div class="px-4 md:px-6 pt-3">
+        <div class="px-4 md:px-6 pt-3 space-y-2">
             <div id="roleBanner" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border brand-soft text-xs">
                 <div id="roleBannerText" class="font-semibold text-slate-800">Active Mode: <b>Reception / Staff</b></div>
                 <button onclick="lockSession()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-slate-100">🔒 Lock Role</button>
+            </div>
+            <div id="lowStockBanner" class="hidden flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs font-bold">
+                <span id="lowStockText">⚠️ Low Medicine Stock Alert</span>
+                <button onclick="switchTab('medicines')" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-extrabold">Manage Stock</button>
             </div>
         </div>
 
@@ -147,17 +151,31 @@
 
             <section id="tab-medicines" class="hidden space-y-4">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-                    <h2 class="font-extrabold text-sm text-slate-800">Medicine Master (Type, Dosage, Frequency & Rate)</h2>
-                    <form onsubmit="addMedicine(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
-                        <input type="text" id="medName" required placeholder="દવાનું નામ (e.g. Dolo 650)" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm sm:col-span-2" />
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-extrabold text-sm text-slate-800">Medicine Stock Master (1 Name = 1 Entry • Auto +/-)</h2>
+                        <span class="text-[11px] text-slate-500 font-semibold">સરખું નામ નાખશો તો stock merge થશે</span>
+                    </div>
+                    <form onsubmit="addMedicine(event)" class="grid grid-cols-2 sm:grid-cols-7 gap-2">
+                        <input type="text" id="medName" required placeholder="દવાનું નામ (e.g. Dolo 650)" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm col-span-2" />
                         <input type="text" id="medDose" placeholder="Dosage" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
                         <input type="text" id="medFreq" placeholder="Freq (1-0-1)" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
                         <select id="medType" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
                             <option value="Tablet">Tablet</option><option value="Syrup">Syrup</option><option value="Powder">Powder</option><option value="Capsule">Capsule</option><option value="Injection">Injection</option>
                         </select>
                         <input type="number" id="medPrice" min="0" step="0.5" placeholder="Rate ₹" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
-                        <button type="submit" class="sm:col-span-6 py-2.5 brand-bg text-white font-bold rounded-xl text-sm">+ Medicine Master માં ઉમેરો</button>
+                        <div class="flex gap-1">
+                            <input type="number" id="medStock" min="0" value="20" placeholder="Stock" title="Opening Stock" class="w-1/2 px-2 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" />
+                            <input type="number" id="medMinStock" min="0" value="10" placeholder="Min" title="Low Stock Alert Threshold" class="w-1/2 px-2 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-sm font-bold" />
+                        </div>
+                        <button type="submit" class="col-span-2 sm:col-span-7 py-2.5 brand-bg text-white font-bold rounded-xl text-sm">+ Save / Add Stock (Single Entry by Name)</button>
                     </form>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <input type="text" id="searchMed" oninput="renderMedicines()" placeholder="Medicine શોધો..." class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs w-full sm:w-64" />
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="setMedFilter('all')" id="mflt-all" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">All</button>
+                        <button type="button" onclick="setMedFilter('low')" id="mflt-low" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Low / Out Stock</button>
+                    </div>
                 </div>
                 <div id="medicineList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
             </section>
@@ -250,7 +268,7 @@
                     </div>
                     <div><label class="text-[11px] font-bold text-slate-600">Diagnosis</label><input type="text" id="pDiagnosis" data-doc class="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
                     <div class="space-y-2 pt-1">
-                        <label class="text-[11px] font-bold text-slate-600">Medicine Master Quick-Add (1-Tap + Auto Bill)</label>
+                        <label class="text-[11px] font-bold text-slate-600">Medicine Master Quick-Add (1-Tap + Auto Stock Minus)</label>
                         <div id="rxChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-xl brand-soft border"></div>
                         <textarea id="pRx" data-doc rows="3" placeholder="દવાઓ, ડોઝ અને સમય..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
                     </div>
@@ -431,22 +449,63 @@
         const GRACE_DAYS = 7, DAY_MS = 86400000, LICENSE_KEY_REGEX = /^CP1D-(202[6-9]|203[0-9])-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
         const DEFAULT_SETTINGS = { accountId: 'acc_default_1', logo: '🏥', logoDataUrl: '', clinicName: 'Shree Clinic', doctorName: 'Dr. Patel', degree: 'MBBS, MD (Reg: G-12345)', upiId: 'shreeclinic@upi', address: 'CG Road, Ahmedabad', phone: '+91 98250 00000', theme: 'teal', defaultFee: 200, staffPin: '1111', doctorPin: '2222', adminPin: '3333', licenseKey: 'CP1D-2027-DEMO-1D1S', licenseExpiry: '2027-12-31', licenseRevoked: false, lastSeenAt: Date.now(), clockTampered: false };
         const DEFAULT_MEDICINES = [
-            { id: 'm1', name: 'Paracetamol', dose: '500mg', freq: '1-0-1 After Meal', type: 'Tablet', price: 15 },
-            { id: 'm2', name: 'Azithromycin', dose: '500mg', freq: '0-0-1 (3 Days)', type: 'Tablet', price: 45 },
-            { id: 'm3', name: 'Cough Relief', dose: '5ml', freq: '1-1-1', type: 'Syrup', price: 65 },
-            { id: 'm4', name: 'ORS Electrolyte', dose: '1 Pouch', freq: 'Sip every 30 min', type: 'Powder', price: 25 }
+            { id: 'm1', name: 'Paracetamol', dose: '500mg', freq: '1-0-1 After Meal', type: 'Tablet', price: 15, stock: 50, minStock: 10 },
+            { id: 'm2', name: 'Azithromycin', dose: '500mg', freq: '0-0-1 (3 Days)', type: 'Tablet', price: 45, stock: 8, minStock: 10 },
+            { id: 'm3', name: 'Cough Relief', dose: '5ml', freq: '1-1-1', type: 'Syrup', price: 65, stock: 18, minStock: 6 },
+            { id: 'm4', name: 'ORS Electrolyte', dose: '1 Pouch', freq: 'Sip every 30 min', type: 'Powder', price: 25, stock: 0, minStock: 10 }
         ];
         let draftMedItems = [];
         let pendingLogoDataUrl = '';
         let pendingNewClinicLogoDataUrl = '';
-        let state = { patients: [], medicines: [], settings: { ...DEFAULT_SETTINGS }, accounts: [], role: 'reception', unlockedRoles: { reception: true, doctor: false, admin: false }, pendingRoleTarget: null, tab: 'opd', filter: 'all', reportScope: 'today', printId: null };
+        let state = { patients: [], medicines: [], settings: { ...DEFAULT_SETTINGS }, accounts: [], role: 'reception', unlockedRoles: { reception: true, doctor: false, admin: false }, pendingRoleTarget: null, tab: 'opd', filter: 'all', medFilter: 'all', reportScope: 'today', printId: null };
 
         const todayISO = () => new Date().toISOString().split('T')[0];
         const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const normalizeMedKey = name => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
         const normalizeLicenseKey = k => String(k || '').trim().toUpperCase();
         const isValidLicenseKeyFormat = k => LICENSE_KEY_REGEX.test(normalizeLicenseKey(k));
         const isRoleUnlocked = () => !!state.unlockedRoles[state.role];
         const calcBMI = (w, h) => { const weight = Number(w), heightM = Number(h) / 100; return (!weight || !heightM) ? '' : (weight / (heightM * heightM)).toFixed(1); };
+
+        function normalizeMedicinesList(list) {
+            const map = new Map();
+            (Array.isArray(list) ? list : []).forEach(raw => {
+                const name = String(raw?.name || '').trim();
+                if (!name) return;
+                const key = normalizeMedKey(name);
+                const stock = Math.max(0, Number(raw.stock ?? 20) || 0);
+                const minStock = Math.max(0, Number(raw.minStock ?? 10) || 0);
+                const price = Math.max(0, Number(raw.price ?? 0) || 0);
+                if (!map.has(key)) {
+                    map.set(key, { id: raw.id || 'm_' + key, name, dose: raw.dose || '500mg', freq: raw.freq || '1-0-1', type: raw.type || 'Tablet', price, stock, minStock });
+                } else {
+                    const ex = map.get(key);
+                    ex.stock += stock;
+                    ex.minStock = Math.max(ex.minStock, minStock);
+                    if (price > 0) ex.price = price;
+                }
+            });
+            return [...map.values()];
+        }
+
+        function isLowStock(m) { return (Number(m.stock) || 0) <= (Number(m.minStock) || 0); }
+
+        function renderLowStockAlert() {
+            const lowMeds = state.medicines.filter(isLowStock);
+            const badge = document.getElementById('medAlertBadge');
+            const banner = document.getElementById('lowStockBanner');
+            const text = document.getElementById('lowStockText');
+            if (lowMeds.length) {
+                badge.textContent = lowMeds.length;
+                badge.classList.remove('hidden');
+                banner.classList.remove('hidden'); banner.classList.add('flex');
+                const names = lowMeds.slice(0, 4).map(m => `${m.name} (${m.stock})`).join(', ');
+                text.textContent = `⚠️ Low / Out Stock (${lowMeds.length}): ${names}${lowMeds.length > 4 ? '...' : ''}`;
+            } else {
+                badge.classList.add('hidden');
+                banner.classList.add('hidden'); banner.classList.remove('flex');
+            }
+        }
 
         function renderLogoBox(targetEl, logoText, logoDataUrl, imgClass = 'w-full h-full object-contain rounded-xl') {
             if (!targetEl) return;
@@ -460,42 +519,27 @@
         function handleLogoFileUpload(e, prefix) {
             const file = e.target.files?.[0];
             if (!file) return;
-            if (file.size > 600 * 1024) {
-                toast('600KB થી નાનો photo વાપરો');
-                return;
-            }
+            if (file.size > 600 * 1024) { toast('600KB થી નાનો photo વાપરો'); return; }
             const reader = new FileReader();
             reader.onload = () => {
                 const dataUrl = String(reader.result || '');
-                if (prefix === 'nc') {
-                    pendingNewClinicLogoDataUrl = dataUrl;
-                    renderLogoBox(document.getElementById('ncLogoPreview'), document.getElementById('ncLogo').value, dataUrl);
-                } else {
-                    pendingLogoDataUrl = dataUrl;
-                    renderLogoBox(document.getElementById('sLogoPreview'), document.getElementById('sLogo').value, dataUrl);
-                }
+                if (prefix === 'nc') { pendingNewClinicLogoDataUrl = dataUrl; renderLogoBox(document.getElementById('ncLogoPreview'), document.getElementById('ncLogo').value, dataUrl); }
+                else { pendingLogoDataUrl = dataUrl; renderLogoBox(document.getElementById('sLogoPreview'), document.getElementById('sLogo').value, dataUrl); }
                 toast('Logo photo selected');
             };
             reader.readAsDataURL(file);
         }
 
         function clearLogoPhoto(prefix) {
-            if (prefix === 'nc') {
-                pendingNewClinicLogoDataUrl = '';
-                const inp = document.getElementById('ncLogoFile'); if (inp) inp.value = '';
-                renderLogoBox(document.getElementById('ncLogoPreview'), document.getElementById('ncLogo').value, '');
-            } else {
-                pendingLogoDataUrl = '';
-                const inp = document.getElementById('sLogoFile'); if (inp) inp.value = '';
-                renderLogoBox(document.getElementById('sLogoPreview'), document.getElementById('sLogo').value, '');
-            }
+            if (prefix === 'nc') { pendingNewClinicLogoDataUrl = ''; const inp = document.getElementById('ncLogoFile'); if (inp) inp.value = ''; renderLogoBox(document.getElementById('ncLogoPreview'), document.getElementById('ncLogo').value, ''); }
+            else { pendingLogoDataUrl = ''; const inp = document.getElementById('sLogoFile'); if (inp) inp.value = ''; renderLogoBox(document.getElementById('sLogoPreview'), document.getElementById('sLogo').value, ''); }
         }
 
         function getDemoPatients() {
             const t = todayISO();
             return [
-                { id: 'p1', token: 1, date: t, time: '09:30 AM', name: 'રમેશભાઈ પટેલ', mobile: '9876543210', age: '42', gender: 'પુરુષ', complaint: 'તાવ અને શરદી', diagnosis: 'Viral Fever', bp: '120/80', temp: '101.0', weight: '68', height: '170', bmi: '23.5', spo2: '98%', fee: 200, medItems: [], medGstPct: 0, medBillTotal: 0, grandTotal: 200, payStatus: 'Paid', payMode: 'UPI', status: 'completed', rx: '• Tablet: Paracetamol (500mg) — 1-0-1 After Meal', notes: 'ગરમ પાણી અને આરામ', followUp: '' },
-                { id: 'p2', token: 2, date: t, time: '10:05 AM', name: 'મીનાબેન શાહ', mobile: '9898012345', age: '35', gender: 'સ્ત્રી', complaint: 'એસિડિટી', diagnosis: 'Gastritis', bp: '118/76', temp: '98.6', weight: '58', height: '160', bmi: '22.7', spo2: '99%', fee: 200, medItems: [], medGstPct: 0, medBillTotal: 0, grandTotal: 200, payStatus: 'Paid', payMode: 'Cash', status: 'sent_to_doctor', rx: '', notes: '', followUp: '' }
+                { id: 'p1', token: 1, date: t, time: '09:30 AM', name: 'રમેશભાઈ પટેલ', mobile: '9876543210', age: '42', gender: 'પુરુષ', complaint: 'તાવ અને શરદી', diagnosis: 'Viral Fever', bp: '120/80', temp: '101.0', weight: '68', height: '170', bmi: '23.5', spo2: '98%', fee: 200, medItems: [], medGstPct: 0, medBillTotal: 0, grandTotal: 200, payStatus: 'Paid', payMode: 'UPI', status: 'completed', stockDeducted: true, rx: '• Tablet: Paracetamol (500mg) — 1-0-1 After Meal', notes: 'ગરમ પાણી અને આરામ', followUp: '' },
+                { id: 'p2', token: 2, date: t, time: '10:05 AM', name: 'મીનાબેન શાહ', mobile: '9898012345', age: '35', gender: 'સ્ત્રી', complaint: 'એસિડિટી', diagnosis: 'Gastritis', bp: '118/76', temp: '98.6', weight: '58', height: '160', bmi: '22.7', spo2: '99%', fee: 200, medItems: [], medGstPct: 0, medBillTotal: 0, grandTotal: 200, payStatus: 'Paid', payMode: 'Cash', status: 'sent_to_doctor', stockDeducted: false, rx: '', notes: '', followUp: '' }
             ];
         }
 
@@ -534,10 +578,10 @@
                 const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings));
                 const acc = JSON.parse(localStorage.getItem(STORAGE_KEYS.accounts));
                 state.patients = Array.isArray(p) ? p : getDemoPatients();
-                state.medicines = Array.isArray(m) && m.length ? m : [...DEFAULT_MEDICINES];
+                state.medicines = Array.isArray(m) && m.length ? normalizeMedicinesList(m) : normalizeMedicinesList(DEFAULT_MEDICINES);
                 state.settings = { ...DEFAULT_SETTINGS, ...(s || {}) };
                 state.accounts = Array.isArray(acc) ? acc : [];
-            } catch { state.patients = getDemoPatients(); state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS }; state.accounts = []; }
+            } catch { state.patients = getDemoPatients(); state.medicines = normalizeMedicinesList(DEFAULT_MEDICINES); state.settings = { ...DEFAULT_SETTINGS }; state.accounts = []; }
             const nowMs = Date.now();
             if (state.settings.lastSeenAt && nowMs < state.settings.lastSeenAt - 300000) state.settings.clockTampered = true;
             if (!state.settings.clockTampered) state.settings.lastSeenAt = nowMs;
@@ -602,23 +646,19 @@
             const m = document.getElementById('pinModal'); m.classList.remove('hidden'); m.classList.add('flex');
             setTimeout(() => document.getElementById('pinInput').focus(), 60);
         }
-
         function closePinModal() { const m = document.getElementById('pinModal'); m.classList.add('hidden'); m.classList.remove('flex'); state.pendingRoleTarget = null; }
-
         function verifyPin(e) {
             e.preventDefault();
             const entered = document.getElementById('pinInput').value.trim();
             const target = state.pendingRoleTarget;
             const expected = target === 'admin' ? (state.settings.adminPin || '3333') : target === 'doctor' ? (state.settings.doctorPin || '2222') : (state.settings.staffPin || '1111');
             if (entered === expected) {
-                state.unlockedRoles[target] = true;
-                closePinModal();
+                state.unlockedRoles[target] = true; closePinModal();
                 if (target === 'admin') { populateSettingsModal(); renderAdminAccounts(); const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
                 else applyRole(target);
                 toast(`${target.toUpperCase()} unlocked`);
             } else document.getElementById('pinError').classList.remove('hidden');
         }
-
         function lockSession() { state.unlockedRoles = { reception: false, doctor: false, admin: false }; updateRoleUI(); applyBranding(); toast('Role locked'); }
         function lockAdminSession() { state.unlockedRoles.admin = false; closeSettings(); toast('Admin locked'); }
         function applyRole(role) { state.role = role; state.filter = role === 'doctor' ? 'sent_to_doctor' : 'all'; syncFilterButtons(); updateRoleUI(); applyBranding(); renderQueue(); }
@@ -639,9 +679,9 @@
             });
             renderAll();
         }
-
         function setFilter(f) { if (!guardAction('Filter')) return; state.filter = f; syncFilterButtons(); renderQueue(); }
         function syncFilterButtons() { ['all', 'waiting', 'sent_to_doctor', 'completed', 'pending'].forEach(f => { document.getElementById(`flt-${f}`).className = f === state.filter ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shrink-0' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 shrink-0'; }); }
+        function setMedFilter(f) { state.medFilter = f; document.getElementById('mflt-all').className = f === 'all' ? 'px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-xl bg-white border text-slate-700 text-xs font-bold'; document.getElementById('mflt-low').className = f === 'low' ? 'px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold'; renderMedicines(); }
         function setReportScope(s) { if (!guardAction('Report')) return; state.reportScope = s; renderStats(); }
         function nextToken() { const todays = state.patients.filter(p => p.date === todayISO()); return todays.length ? Math.max(...todays.map(p => Number(p.token) || 0)) + 1 : 1; }
 
@@ -669,7 +709,7 @@
                 const total = Number(p.grandTotal ?? p.fee) || 0;
                 const badge = p.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : p.status === 'sent_to_doctor' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800';
                 const actionBtn = state.role === 'reception' && p.status === 'waiting' ? `<button onclick="passToDoctor('${p.id}')" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Pass to Doctor ➡️</button>` : `<button onclick="openPatientModal('${p.id}')" class="flex-1 py-2 rounded-xl brand-bg text-white text-xs font-bold">${state.role === 'doctor' ? 'Consult / Rx' : 'Edit / Vitals'}</button>`;
-                const printBtn = p.status === 'completed' ? `<button onclick="openPrint('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🖨️ Print</button>` : `<button disabled title="Complete consultation first" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">🖨️ Print</button>`;
+                const printBtn = p.status === 'completed' ? `<button onclick="openPrint('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🖨️ Print</button>` : `<button disabled class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">🖨️ Print</button>`;
                 return `<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-center gap-3 min-w-0"><div class="w-11 h-11 rounded-xl brand-bg text-white flex flex-col items-center justify-center shrink-0"><span class="text-[9px]">TKN</span><span class="font-extrabold text-sm">#${p.token}</span></div><div class="min-w-0"><h3 class="font-bold text-sm truncate">${esc(p.name)}</h3><p class="text-[11px] text-slate-500">${p.age || '-'}Y • ${esc(p.gender)} • ${esc(p.mobile || '-')}</p></div></div>
@@ -694,35 +734,106 @@
             if (!guardAction('Delete')) return;
             const target = state.patients.find(p => String(p.id) === String(id));
             if (!target || !confirm(`"${target.name}" Delete કરવો છે?`)) return;
+            if (target.stockDeducted && Array.isArray(target.medItems)) adjustStockForMedItems(target.medItems, +1);
             state.patients = state.patients.filter(p => String(p.id) !== String(target.id));
             saveState(); renderAll(); toast(`${target.name} deleted`);
         }
 
         function renderMedicines() {
-            document.getElementById('medicineList').innerHTML = state.medicines.map(m => `<div class="bg-white p-3 rounded-2xl border flex items-center justify-between gap-2"><div><p class="font-bold text-xs">${esc(m.type)}: ${esc(m.name)} (${esc(m.dose)}) — <b>₹${Number(m.price) || 0}</b></p><p class="text-[11px] text-slate-500">${esc(m.freq)}</p></div><button onclick="deleteMedicine('${m.id}')" class="text-xs text-rose-600 font-bold px-2 py-1">✕</button></div>`).join('');
+            const q = (document.getElementById('searchMed')?.value || '').trim().toLowerCase();
+            const rows = state.medicines.filter(m => (!q || m.name.toLowerCase().includes(q) || (m.type || '').toLowerCase().includes(q)) && (state.medFilter !== 'low' || isLowStock(m)));
+            document.getElementById('medicineList').innerHTML = rows.map(m => {
+                const low = isLowStock(m);
+                const stockClass = Number(m.stock) === 0 ? 'bg-rose-100 text-rose-800 border-rose-300' : low ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                return `<div class="bg-white p-3.5 rounded-2xl border ${low ? 'border-rose-300' : 'border-slate-200'} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="font-extrabold text-xs text-slate-900">${esc(m.type)}: ${esc(m.name)} <span class="text-slate-500 font-semibold">(${esc(m.dose)})</span></p>
+                            <p class="text-[11px] text-slate-500">${esc(m.freq)} • Rate: <b>₹${Number(m.price) || 0}</b></p>
+                        </div>
+                        <button onclick="deleteMedicine('${m.id}')" class="text-xs text-rose-600 font-bold px-1.5">✕</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                        <span class="px-2.5 py-1 rounded-xl border text-[11px] font-extrabold ${stockClass}">${Number(m.stock) === 0 ? 'OUT' : low ? 'LOW' : 'IN'} Stock: ${m.stock} <span class="text-[10px] opacity-75">(Min ${m.minStock})</span></span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="adjustMedicineStock('${m.id}', -1)" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-extrabold">-</button>
+                            <button type="button" onclick="adjustMedicineStock('${m.id}', 1)" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold">+</button>
+                            <button type="button" onclick="adjustMedicineStock('${m.id}', 10)" class="px-2 h-7 rounded-lg bg-slate-100 text-slate-800 font-bold text-[10px]">+10</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') || '<p class="text-xs text-slate-500 col-span-full">કોઈ medicine મળ્યું નથી.</p>';
         }
 
         function addMedicine(e) {
             e.preventDefault(); if (!guardAction('Add Medicine')) return;
             const name = document.getElementById('medName').value.trim(); if (!name) return;
-            state.medicines.unshift({ id: 'm_' + Date.now(), name, dose: document.getElementById('medDose').value.trim() || '500mg', freq: document.getElementById('medFreq').value.trim() || '1-0-1', type: document.getElementById('medType').value, price: Math.max(0, Number(document.getElementById('medPrice').value) || 0) });
+            const dose = document.getElementById('medDose').value.trim() || '500mg';
+            const freq = document.getElementById('medFreq').value.trim() || '1-0-1';
+            const type = document.getElementById('medType').value;
+            const price = Math.max(0, Number(document.getElementById('medPrice').value) || 0);
+            const stockAdd = Math.max(0, Number(document.getElementById('medStock').value) || 0);
+            const minStock = Math.max(0, Number(document.getElementById('medMinStock').value) || 10);
+
+            const key = normalizeMedKey(name);
+            const existing = state.medicines.find(m => normalizeMedKey(m.name) === key);
+            if (existing) {
+                existing.stock = Math.max(0, (Number(existing.stock) || 0) + stockAdd);
+                existing.minStock = minStock;
+                existing.dose = dose;
+                existing.freq = freq;
+                existing.type = type;
+                if (price > 0) existing.price = price;
+                toast(`Existing entry updated: ${existing.name} (Stock: ${existing.stock})`);
+            } else {
+                state.medicines.unshift({ id: 'm_' + Date.now(), name, dose, freq, type, price, stock: stockAdd, minStock });
+                toast('Medicine added');
+            }
             ['medName', 'medDose', 'medFreq', 'medPrice'].forEach(id => document.getElementById(id).value = '');
-            saveState(); renderMedicines(); toast('Medicine added');
+            document.getElementById('medStock').value = '20';
+            document.getElementById('medMinStock').value = '10';
+            saveState(); renderAll();
         }
 
-        function deleteMedicine(id) { if (!guardAction('Delete Medicine')) return; state.medicines = state.medicines.filter(m => m.id !== id); saveState(); renderMedicines(); }
+        function adjustMedicineStock(medId, delta) {
+            if (!guardAction('Stock')) return;
+            const m = state.medicines.find(x => x.id === medId); if (!m) return;
+            const next = (Number(m.stock) || 0) + delta;
+            if (next < 0) return toast(`${m.name} નો stock 0 થી નીચે નહીં જાય`);
+            m.stock = next;
+            saveState(); renderLowStockAlert(); renderMedicines(); renderRxChips();
+            toast(`${m.name} stock: ${m.stock}`);
+        }
+
+        function adjustStockForMedItems(items, sign) {
+            (items || []).forEach(item => {
+                const qty = Number(item.qty) || 0;
+                if (!qty) return;
+                const med = state.medicines.find(m => m.id === item.medId || normalizeMedKey(m.name) === normalizeMedKey(item.name));
+                if (med) med.stock = Math.max(0, (Number(med.stock) || 0) + sign * qty);
+            });
+        }
+
+        function deleteMedicine(id) { if (!guardAction('Delete Medicine')) return; state.medicines = state.medicines.filter(m => m.id !== id); saveState(); renderAll(); }
         function addRxLine(line) { const ta = document.getElementById('pRx'); ta.value = ta.value ? `${ta.value.trim()}\n• ${line}` : `• ${line}`; }
 
         function renderRxChips() {
             const isDoc = state.role === 'doctor';
-            document.getElementById('rxChips').innerHTML = state.medicines.map(m => `<button type="button" ${isDoc ? '' : 'disabled'} onclick="addMedicineToBill('${m.id}')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 ${isDoc ? 'hover:border-teal-500' : 'opacity-50 cursor-not-allowed'}">+ ${esc(m.name)} (₹${Number(m.price) || 0})</button>`).join('');
+            document.getElementById('rxChips').innerHTML = state.medicines.map(m => {
+                const stock = Number(m.stock) || 0;
+                const low = isLowStock(m);
+                return `<button type="button" ${isDoc ? '' : 'disabled'} onclick="addMedicineToBill('${m.id}')" class="px-2.5 py-1 rounded-full bg-white border ${low ? 'border-rose-300 text-rose-800' : 'border-slate-200 text-slate-700'} text-[11px] font-semibold ${isDoc ? 'hover:border-teal-500' : 'opacity-50 cursor-not-allowed'}">+ ${esc(m.name)} (₹${Number(m.price) || 0} • Stk:${stock})</button>`;
+            }).join('');
         }
 
         function addMedicineToBill(medId) {
             if (state.role !== 'doctor') return toast('Doctor Cabin માં જ દવા ઉમેરી શકાશે');
             const m = state.medicines.find(x => x.id === medId); if (!m) return;
-            const ex = draftMedItems.find(x => x.medId === m.id);
-            if (ex) ex.qty += 1; else draftMedItems.push({ medId: m.id, name: m.name, type: m.type, dose: m.dose, freq: m.freq, rate: Number(m.price) || 0, qty: 1 });
+            if ((Number(m.stock) || 0) <= 0) return toast(`${m.name} Out of Stock છે!`);
+            const ex = draftMedItems.find(x => x.medId === m.id || normalizeMedKey(x.name) === normalizeMedKey(m.name));
+            const nextQty = (ex?.qty || 0) + 1;
+            if (nextQty > (Number(m.stock) || 0)) return toast(`Available stock માત્ર ${m.stock} છે`);
+            if (ex) ex.qty = nextQty; else draftMedItems.push({ medId: m.id, name: m.name, type: m.type, dose: m.dose, freq: m.freq, rate: Number(m.price) || 0, qty: 1 });
             addRxLine(`${m.type}: ${m.name} (${m.dose}) — ${m.freq}`);
             renderMedBillRows();
         }
@@ -730,7 +841,12 @@
         function updateMedQty(idx, delta) {
             if (state.role !== 'doctor') return;
             const x = draftMedItems[idx]; if (!x) return;
-            x.qty += delta; if (x.qty <= 0) draftMedItems.splice(idx, 1);
+            const nextQty = x.qty + delta;
+            if (delta > 0) {
+                const m = state.medicines.find(med => med.id === x.medId || normalizeMedKey(med.name) === normalizeMedKey(x.name));
+                if (m && nextQty > (Number(m.stock) || 0)) return toast(`Available stock માત્ર ${m.stock} છે`);
+            }
+            x.qty = nextQty; if (x.qty <= 0) draftMedItems.splice(idx, 1);
             renderMedBillRows();
         }
 
@@ -740,11 +856,8 @@
             const gstAmt = Math.round((sub * gstPct) / 100);
             const medTotal = sub + gstAmt;
             const consultFee = Number(document.getElementById('pFee').value) || 0;
-            document.getElementById('medSubTotal').textContent = sub;
-            document.getElementById('medGstAmt').textContent = gstAmt;
-            document.getElementById('medGrandTotal').textContent = medTotal;
-            document.getElementById('consultFeeView').textContent = consultFee;
-            document.getElementById('grandTotalView').textContent = consultFee + medTotal;
+            document.getElementById('medSubTotal').textContent = sub; document.getElementById('medGstAmt').textContent = gstAmt; document.getElementById('medGrandTotal').textContent = medTotal;
+            document.getElementById('consultFeeView').textContent = consultFee; document.getElementById('grandTotalView').textContent = consultFee + medTotal;
             return { sub, gstPct, gstAmt, medTotal, consultFee, grandTotal: consultFee + medTotal };
         }
 
@@ -756,10 +869,7 @@
             recalcMedBill();
         }
 
-        function updateBMIPreview() {
-            const bmi = calcBMI(document.getElementById('pWeight').value, document.getElementById('pHeight').value);
-            document.getElementById('pBMIHint').textContent = `BMI: ${bmi || '-'}`;
-        }
+        function updateBMIPreview() { const bmi = calcBMI(document.getElementById('pWeight').value, document.getElementById('pHeight').value); document.getElementById('pBMIHint').textContent = `BMI: ${bmi || '-'}`; }
 
         function applyPatientModalRoleLock() {
             const isDoctor = state.role === 'doctor';
@@ -796,12 +906,9 @@
                     draftMedItems = Array.isArray(p.medItems) ? [...p.medItems] : [];
                 }
             }
-            updateBMIPreview();
-            applyPatientModalRoleLock();
-            renderRxChips(); renderMedBillRows();
+            updateBMIPreview(); applyPatientModalRoleLock(); renderRxChips(); renderMedBillRows();
             const m = document.getElementById('patientModal'); m.classList.remove('hidden'); m.classList.add('flex');
         }
-
         function closePatientModal() { const m = document.getElementById('patientModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
         function collectPatientForm(forcedStatus, existing = null) {
@@ -815,18 +922,10 @@
             const medBillTotal = isDoc ? bill.medTotal : (existing?.medBillTotal || 0);
             const grandTotal = bill.consultFee + medBillTotal;
             return {
-                name: document.getElementById('pName').value.trim(),
-                mobile: document.getElementById('pMobile').value.trim(),
-                age: document.getElementById('pAge').value.trim(),
-                gender: document.getElementById('pGender').value,
-                fee: bill.consultFee,
-                medItems, medGstPct, medBillTotal, grandTotal,
-                payMode: document.getElementById('pPayMode').value,
-                payStatus: document.getElementById('pPayStatus').value,
-                bp: document.getElementById('pBP').value.trim(),
-                temp: document.getElementById('pTemp').value.trim(),
-                weight, height, bmi,
-                spo2: document.getElementById('pSpo2').value.trim(),
+                name: document.getElementById('pName').value.trim(), mobile: document.getElementById('pMobile').value.trim(), age: document.getElementById('pAge').value.trim(), gender: document.getElementById('pGender').value,
+                fee: bill.consultFee, medItems, medGstPct, medBillTotal, grandTotal,
+                payMode: document.getElementById('pPayMode').value, payStatus: document.getElementById('pPayStatus').value,
+                bp: document.getElementById('pBP').value.trim(), temp: document.getElementById('pTemp').value.trim(), weight, height, bmi, spo2: document.getElementById('pSpo2').value.trim(),
                 complaint: document.getElementById('pComplaint').value.trim(),
                 diagnosis: isDoc ? document.getElementById('pDiagnosis').value.trim() : (existing?.diagnosis || ''),
                 rx: isDoc ? document.getElementById('pRx').value.trim() : (existing?.rx || ''),
@@ -839,93 +938,39 @@
         function persistPatient(payload, msg) {
             if (!guardAction('Save')) return; if (!payload.name) return toast('નામ જરૂરી છે');
             const editId = document.getElementById('editId').value;
+            const existing = editId ? state.patients.find(x => x.id === editId) : null;
+            const shouldDeduct = payload.status === 'completed' && state.role === 'doctor';
+            if (existing?.stockDeducted && Array.isArray(existing.medItems)) adjustStockForMedItems(existing.medItems, +1);
+            if (shouldDeduct && Array.isArray(payload.medItems) && payload.medItems.length) adjustStockForMedItems(payload.medItems, -1);
+            payload.stockDeducted = shouldDeduct ? true : (existing?.stockDeducted && payload.status === 'completed');
+
             if (editId) { const i = state.patients.findIndex(x => x.id === editId); if (i !== -1) state.patients[i] = { ...state.patients[i], ...payload }; }
             else state.patients.unshift({ id: 'p_' + Date.now(), token: nextToken(), date: todayISO(), time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), ...payload });
             saveState(); closePatientModal(); renderAll(); toast(msg);
         }
 
-        function savePatient(e) {
-            e.preventDefault();
-            const editId = document.getElementById('editId').value;
-            const existing = editId ? state.patients.find(x => x.id === editId) : null;
-            const targetStatus = state.role === 'reception' ? 'sent_to_doctor' : 'completed';
-            persistPatient(collectPatientForm(targetStatus, existing), state.role === 'reception' ? 'Passed to Doctor' : 'Consultation Completed');
-        }
-        function saveAndPassToDoctor() {
-            const editId = document.getElementById('editId').value;
-            const existing = editId ? state.patients.find(x => x.id === editId) : null;
-            persistPatient(collectPatientForm('sent_to_doctor', existing), 'Passed to Doctor');
-        }
+        function savePatient(e) { e.preventDefault(); const editId = document.getElementById('editId').value; const existing = editId ? state.patients.find(x => x.id === editId) : null; const targetStatus = state.role === 'reception' ? 'sent_to_doctor' : 'completed'; persistPatient(collectPatientForm(targetStatus, existing), state.role === 'reception' ? 'Passed to Doctor' : 'Consultation Completed & Stock Updated'); }
+        function saveAndPassToDoctor() { const editId = document.getElementById('editId').value; const existing = editId ? state.patients.find(x => x.id === editId) : null; persistPatient(collectPatientForm('sent_to_doctor', existing), 'Passed to Doctor'); }
 
         function buildLetterheadHTML(p) {
             const lines = (p.rx || '').split('\n').map(l => l.replace(/^[•\-*]\s*/, '').trim()).filter(Boolean);
             const rxRows = lines.length ? lines.map((l, i) => `<tr><td class="border px-2 py-1 font-bold">${i + 1}</td><td class="border px-2 py-1">${esc(l)}</td></tr>`).join('') : `<tr><td colspan="2" class="border px-2 py-2 text-slate-400">No Rx</td></tr>`;
             const medItems = Array.isArray(p.medItems) ? p.medItems : [];
             const medRows = medItems.length ? medItems.map((m, i) => `<tr><td class="border px-2 py-1">${i + 1}</td><td class="border px-2 py-1">${esc(m.name)}</td><td class="border px-2 py-1 text-right">${m.qty}</td><td class="border px-2 py-1 text-right">₹${Number(m.rate || 0).toFixed(2)}</td><td class="border px-2 py-1 text-right">₹${(Number(m.qty || 0) * Number(m.rate || 0)).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="5" class="border px-2 py-2 text-slate-400">No itemized medicines</td></tr>`;
-            const fee = Number(p.fee || 0);
-            const medTotal = Number(p.medBillTotal || 0);
-            const grandTotal = Number(p.grandTotal ?? (fee + medTotal));
-            const bmi = p.bmi || calcBMI(p.weight, p.height) || '-';
-            const letterheadLogo = state.settings.logoDataUrl
-                ? `<img src="${state.settings.logoDataUrl}" alt="Logo" class="w-12 h-12 object-contain rounded-lg border inline-block mr-2 align-middle" />`
-                : `<span class="mr-1">${esc(state.settings.logo || '🏥')}</span>`;
-
-            return `<div class="flex justify-between border-b-2 border-slate-800 pb-3 mb-3">
-                <div class="flex items-center">${letterheadLogo}<div><h2 class="text-xl font-extrabold">${esc(state.settings.clinicName)}</h2><p class="text-xs text-slate-600">${esc(state.settings.address)} • ${esc(state.settings.phone)}</p></div></div>
-                <div class="text-right"><p class="font-bold text-sm">${esc(state.settings.doctorName)}</p><p class="text-xs">${esc(state.settings.degree)}</p></div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg border mb-3">
-                <div><b>Token:</b> #${p.token}</div>
-                <div><b>Patient:</b> ${esc(p.name)}</div>
-                <div><b>Mobile:</b> ${esc(p.mobile || '-')}</div>
-                <div><b>Date:</b> ${esc(p.date)}</div>
-                <div><b>Wt/Ht:</b> ${esc(p.weight || '-')}kg / ${esc(p.height || '-')}cm</div>
-                <div><b>BMI:</b> ${esc(bmi)}</div>
-                <div><b>BP/Temp:</b> ${esc(p.bp || '-')} / ${esc(p.temp || '-')}</div>
-                <div><b>SpO2:</b> ${esc(p.spo2 || '-')}</div>
-            </div>
-            <div class="mb-4">
-                <h3 class="text-sm font-extrabold border-b pb-1 mb-2">Prescription (Rx)</h3>
-                <p class="text-xs mb-1.5"><b>Complaint:</b> ${esc(p.complaint || '-')} • <b>Diagnosis:</b> ${esc(p.diagnosis || '-')}</p>
-                <table class="w-full text-xs border-collapse border"><thead><tr class="bg-slate-100"><th class="border px-2 py-1 w-10">#</th><th class="border px-2 py-1 text-left">Medicine & Dosage</th></tr></thead><tbody>${rxRows}</tbody></table>
-                ${p.followUp ? `<p class="text-xs mt-1.5"><b>Follow-up:</b> ${esc(p.followUp)}</p>` : ''}
-            </div>
-            <div>
-                <h3 class="text-sm font-extrabold border-b pb-1 mb-2">Bill Summary</h3>
-                <table class="w-full text-xs border-collapse border mb-2"><thead><tr class="bg-slate-100"><th class="border px-2 py-1 w-10">#</th><th class="border px-2 py-1 text-left">Item</th><th class="border px-2 py-1 text-right">Qty</th><th class="border px-2 py-1 text-right">Rate</th><th class="border px-2 py-1 text-right">Amount</th></tr></thead><tbody>${medRows}</tbody></table>
-                <div class="text-xs text-right space-y-0.5">
-                    <p>Consultation Fee: <b>₹${fee.toFixed(2)}</b></p>
-                    <p>Medicine Bill (GST ${p.medGstPct || 0}%): <b>₹${medTotal.toFixed(2)}</b></p>
-                    <p class="text-sm font-extrabold border-t pt-1">Grand Total: ₹${grandTotal.toFixed(2)} (${p.payStatus} • ${p.payMode})</p>
-                </div>
-            </div>`;
+            const fee = Number(p.fee || 0), medTotal = Number(p.medBillTotal || 0), grandTotal = Number(p.grandTotal ?? (fee + medTotal)), bmi = p.bmi || calcBMI(p.weight, p.height) || '-';
+            const letterheadLogo = state.settings.logoDataUrl ? `<img src="${state.settings.logoDataUrl}" alt="Logo" class="w-12 h-12 object-contain rounded-lg border inline-block mr-2 align-middle" />` : `<span class="mr-1">${esc(state.settings.logo || '🏥')}</span>`;
+            return `<div class="flex justify-between border-b-2 border-slate-800 pb-3 mb-3"><div class="flex items-center">${letterheadLogo}<div><h2 class="text-xl font-extrabold">${esc(state.settings.clinicName)}</h2><p class="text-xs text-slate-600">${esc(state.settings.address)} • ${esc(state.settings.phone)}</p></div></div><div class="text-right"><p class="font-bold text-sm">${esc(state.settings.doctorName)}</p><p class="text-xs">${esc(state.settings.degree)}</p></div></div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg border mb-3"><div><b>Token:</b> #${p.token}</div><div><b>Patient:</b> ${esc(p.name)}</div><div><b>Mobile:</b> ${esc(p.mobile || '-')}</div><div><b>Date:</b> ${esc(p.date)}</div><div><b>Wt/Ht:</b> ${esc(p.weight || '-')}kg / ${esc(p.height || '-')}cm</div><div><b>BMI:</b> ${esc(bmi)}</div><div><b>BP/Temp:</b> ${esc(p.bp || '-')} / ${esc(p.temp || '-')}</div><div><b>SpO2:</b> ${esc(p.spo2 || '-')}</div></div>
+            <div class="mb-4"><h3 class="text-sm font-extrabold border-b pb-1 mb-2">Prescription (Rx)</h3><p class="text-xs mb-1.5"><b>Complaint:</b> ${esc(p.complaint || '-')} • <b>Diagnosis:</b> ${esc(p.diagnosis || '-')}</p><table class="w-full text-xs border-collapse border"><thead><tr class="bg-slate-100"><th class="border px-2 py-1 w-10">#</th><th class="border px-2 py-1 text-left">Medicine & Dosage</th></tr></thead><tbody>${rxRows}</tbody></table>${p.followUp ? `<p class="text-xs mt-1.5"><b>Follow-up:</b> ${esc(p.followUp)}</p>` : ''}</div>
+            <div><h3 class="text-sm font-extrabold border-b pb-1 mb-2">Bill Summary</h3><table class="w-full text-xs border-collapse border mb-2"><thead><tr class="bg-slate-100"><th class="border px-2 py-1 w-10">#</th><th class="border px-2 py-1 text-left">Item</th><th class="border px-2 py-1 text-right">Qty</th><th class="border px-2 py-1 text-right">Rate</th><th class="border px-2 py-1 text-right">Amount</th></tr></thead><tbody>${medRows}</tbody></table><div class="text-xs text-right space-y-0.5"><p>Consultation Fee: <b>₹${fee.toFixed(2)}</b></p><p>Medicine Bill (GST ${p.medGstPct || 0}%): <b>₹${medTotal.toFixed(2)}</b></p><p class="text-sm font-extrabold border-t pt-1">Grand Total: ₹${grandTotal.toFixed(2)} (${p.payStatus} • ${p.payMode})</p></div></div>`;
         }
 
-        function openPrint(id) {
-            if (!guardAction('Print')) return;
-            const p = state.patients.find(x => x.id === id); if (!p) return;
-            if (p.status !== 'completed') return toast('Consultation complete થયા પછી જ Print થશે.');
-            state.printId = id;
-            document.getElementById('print-sheet').innerHTML = buildLetterheadHTML(p);
-            const m = document.getElementById('printModal'); m.classList.remove('hidden'); m.classList.add('flex');
-        }
+        function openPrint(id) { if (!guardAction('Print')) return; const p = state.patients.find(x => x.id === id); if (!p) return; if (p.status !== 'completed') return toast('Consultation complete થયા પછી જ Print થશે.'); state.printId = id; document.getElementById('print-sheet').innerHTML = buildLetterheadHTML(p); const m = document.getElementById('printModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
         function closePrintModal() { const m = document.getElementById('printModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
         function triggerPrint() { if (!guardAction('Print')) return; try { window.print(); } catch { openBlobPrintTab(); } }
         function openBlobPrintTab() { const p = state.patients.find(x => x.id === state.printId); if (!p) return; const blob = new Blob([`<!doctype html><html><body class="p-6">${buildLetterheadHTML(p)}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`], { type: 'text/html' }); const u = URL.createObjectURL(blob); if (!window.open(u, '_blank')) downloadLetterheadHTML(); setTimeout(() => URL.revokeObjectURL(u), 15000); }
         async function downloadLetterheadHTML() { const p = state.patients.find(x => x.id === state.printId); if (!p) return; const html = `<!doctype html><html><body class="p-6">${buildLetterheadHTML(p)}</body></html>`; const fn = `Rx_${p.token}.html`; try { const f = new File([html], fn, { type: 'text/html' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: fn }); return; } } catch {} const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = fn; a.click(); }
-        function formatRxMessage(p) {
-            const fee = Number(p.fee || 0);
-            const med = Number(p.medBillTotal || 0);
-            const total = Number(p.grandTotal ?? (fee + med));
-            let lines = [`*${state.settings.clinicName}*`, `Token #${p.token} | ${p.name}`];
-            if (p.diagnosis) lines.push(`Diagnosis: ${p.diagnosis}`);
-            if (p.rx) lines.push(`\n*Rx:*\n${p.rx}`);
-            lines.push(`\nFee: ₹${fee}`);
-            if (med > 0) lines.push(`Medicines: ₹${med}`);
-            lines.push(`*Total: ₹${total}*`);
-            if (state.settings.upiId) lines.push(`UPI: ${state.settings.upiId}`);
-            return lines.join('\n');
-        }
+        function formatRxMessage(p) { const fee = Number(p.fee || 0), med = Number(p.medBillTotal || 0), total = Number(p.grandTotal ?? (fee + med)); let lines = [`*${state.settings.clinicName}*`, `Token #${p.token} | ${p.name}`]; if (p.diagnosis) lines.push(`Diagnosis: ${p.diagnosis}`); if (p.rx) lines.push(`\n*Rx:*\n${p.rx}`); lines.push(`\nFee: ₹${fee}`); if (med > 0) lines.push(`Medicines: ₹${med}`); lines.push(`*Total: ₹${total}*`); if (state.settings.upiId) lines.push(`UPI: ${state.settings.upiId}`); return lines.join('\n'); }
         function copyRxText() { const p = state.patients.find(x => x.id === state.printId); if (!p) return; const ta = document.createElement('textarea'); ta.value = formatRxMessage(p).replace(/\*/g, ''); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('Copied'); }
         function shareWhatsApp(id) { const p = state.patients.find(x => x.id === id); if (!p) return; const ph = (p.mobile || '').replace(/\D/g, ''); const wa = ph.length === 10 ? `91${ph}` : ph; window.open(`https://wa.me/${wa}?text=${encodeURIComponent(formatRxMessage(p))}`, '_blank'); }
         function shareCurrentWhatsApp() { if (state.printId) shareWhatsApp(state.printId); }
@@ -936,14 +981,13 @@
                 const k = id[1].toLowerCase() + id.slice(2);
                 document.getElementById(id).value = s[id === 'sClinic' ? 'clinicName' : id === 'sDoctor' ? 'doctorName' : id === 'sUPI' ? 'upiId' : id === 'sDefaultFee' ? 'defaultFee' : id === 'sStaffPin' ? 'staffPin' : id === 'sDoctorPin' ? 'doctorPin' : id === 'sAdminPin' ? 'adminPin' : id === 'sLicenseKey' ? 'licenseKey' : id === 'sLicenseExpiry' ? 'licenseExpiry' : k] ?? '';
             });
-            pendingLogoDataUrl = s.logoDataUrl || '';
-            const sFile = document.getElementById('sLogoFile'); if (sFile) sFile.value = '';
+            pendingLogoDataUrl = s.logoDataUrl || ''; const sFile = document.getElementById('sLogoFile'); if (sFile) sFile.value = '';
             renderLogoBox(document.getElementById('sLogoPreview'), s.logo, pendingLogoDataUrl);
             document.getElementById('sLicenseRevoked').checked = !!s.licenseRevoked;
             document.getElementById('licenseStatusLabel').textContent = evaluateLicense().mode;
         }
         function renderAdminAccounts() { syncCurrentAccountToRegistry(); document.getElementById('adminAccountsList').innerHTML = state.accounts.map(acc => { const s = acc.settings || {}, lic = evaluateLicense(s); return `<div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs font-extrabold">${esc(s.clinicName)} (${esc(s.licenseExpiry || '-')})</p><p class="text-[10px] text-slate-500">${esc(lic.label)} • Patients: ${(acc.patients || []).length}</p></div><div class="flex gap-1.5"><button type="button" onclick="switchAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Switch</button><button type="button" onclick="renewAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+365d</button><button type="button" onclick="toggleRevokeAdminAccount('${acc.accountId}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold">${s.licenseRevoked ? 'Unrevoke' : 'Revoke'}</button></div></div>`; }).join(''); }
-        function switchAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; state.settings = { ...DEFAULT_SETTINGS, ...f.settings, accountId: id }; state.patients = f.patients || []; state.medicines = f.medicines || [...DEFAULT_MEDICINES]; saveState(); applyBranding(); populateSettingsModal(); renderAdminAccounts(); renderAll(); }
+        function switchAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; state.settings = { ...DEFAULT_SETTINGS, ...f.settings, accountId: id }; state.patients = f.patients || []; state.medicines = normalizeMedicinesList(f.medicines || DEFAULT_MEDICINES); saveState(); applyBranding(); populateSettingsModal(); renderAdminAccounts(); renderAll(); }
         function renewAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; f.settings.licenseExpiry = new Date(Date.now() + 365 * DAY_MS).toISOString().split('T')[0]; f.settings.licenseRevoked = false; if (id === state.settings.accountId) state.settings.licenseExpiry = f.settings.licenseExpiry; localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(state.accounts)); applyBranding(); populateSettingsModal(); renderAdminAccounts(); }
         function toggleRevokeAdminAccount(id) { if (!state.unlockedRoles.admin) return; const f = state.accounts.find(a => a.accountId === id); if (!f) return; f.settings.licenseRevoked = !f.settings.licenseRevoked; if (id === state.settings.accountId) state.settings.licenseRevoked = f.settings.licenseRevoked; localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(state.accounts)); applyBranding(); populateSettingsModal(); renderAdminAccounts(); }
         function openSettings() { if (!state.unlockedRoles.admin) { requestRoleSwitch('admin'); return; } populateSettingsModal(); renderAdminAccounts(); const m = document.getElementById('settingsModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
@@ -952,22 +996,12 @@
         function saveSettings(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('sLicenseKey').value), rev = document.getElementById('sLicenseRevoked').checked; if (!rev && !isValidLicenseKeyFormat(k)) return toast('Invalid key'); state.settings = { ...state.settings, logo: document.getElementById('sLogo').value.trim() || '🏥', logoDataUrl: pendingLogoDataUrl, clinicName: document.getElementById('sClinic').value.trim(), doctorName: document.getElementById('sDoctor').value.trim(), degree: document.getElementById('sDegree').value.trim(), upiId: document.getElementById('sUPI').value.trim(), theme: document.getElementById('sTheme').value, address: document.getElementById('sAddress').value.trim(), phone: document.getElementById('sPhone').value.trim(), staffPin: document.getElementById('sStaffPin').value.trim() || '1111', doctorPin: document.getElementById('sDoctorPin').value.trim() || '2222', adminPin: document.getElementById('sAdminPin').value.trim() || '3333', defaultFee: Number(document.getElementById('sDefaultFee').value) || 200, licenseKey: k, licenseExpiry: document.getElementById('sLicenseExpiry').value, licenseRevoked: rev, lastSeenAt: Date.now() }; saveState(); applyBranding(); renderAdminAccounts(); closeSettings(); toast('Saved'); }
         function openNewClinicModal() { if (!state.unlockedRoles.admin) { requestRoleSwitch('admin'); return; } pendingNewClinicLogoDataUrl = ''; const ncFile = document.getElementById('ncLogoFile'); if (ncFile) ncFile.value = ''; document.getElementById('ncLogo').value = '🏥'; renderLogoBox(document.getElementById('ncLogoPreview'), '🏥', ''); document.getElementById('ncName').value = ''; document.getElementById('ncDoctor').value = ''; document.getElementById('ncKey').value = 'CP1D-2027-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-0001'; document.getElementById('ncExpiry').value = new Date(Date.now() + 365 * DAY_MS).toISOString().split('T')[0]; const m = document.getElementById('newClinicModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
         function closeNewClinicModal() { const m = document.getElementById('newClinicModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-        function registerNewClinic(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('ncKey').value); if (!isValidLicenseKeyFormat(k)) return toast('Invalid key'); syncCurrentAccountToRegistry(); state.patients = document.getElementById('ncSeedDemo').checked ? getDemoPatients().slice(0, 1) : []; state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS, accountId: 'acc_' + Date.now(), logo: document.getElementById('ncLogo').value.trim() || '🏥', logoDataUrl: pendingNewClinicLogoDataUrl, clinicName: document.getElementById('ncName').value.trim(), doctorName: document.getElementById('ncDoctor').value.trim(), degree: document.getElementById('ncDegree').value.trim() || 'MBBS, MD', staffPin: document.getElementById('ncStaffPin').value.trim() || '1111', doctorPin: document.getElementById('ncDoctorPin').value.trim() || '2222', adminPin: document.getElementById('ncAdminPin').value.trim() || '3333', licenseKey: k, licenseExpiry: document.getElementById('ncExpiry').value, licenseRevoked: false, clockTampered: false, lastSeenAt: Date.now() }; state.role = 'reception'; state.unlockedRoles = { reception: true, doctor: false, admin: true }; saveState(); applyBranding(); renderAdminAccounts(); closeNewClinicModal(); closeSettings(); renderAll(); toast('New clinic activated'); }
-        function exportCSV() {
-            if (!guardAction('CSV')) return;
-            const escCsv = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' | ')}"`;
-            const rows = ['Token,Date,Name,Mobile,Fee,MedBill,Total,Status,Rx'].concat(
-                state.patients.map(p => [p.token, p.date || '', escCsv(p.name), escCsv(p.mobile || ''), p.fee || 0, p.medBillTotal || 0, p.grandTotal ?? p.fee ?? 0, escCsv(p.status), escCsv(p.rx || '')].join(','))
-            );
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-            a.download = `clinic_${todayISO()}.csv`;
-            a.click();
-        }
+        function registerNewClinic(e) { e.preventDefault(); if (!state.unlockedRoles.admin) return; const k = normalizeLicenseKey(document.getElementById('ncKey').value); if (!isValidLicenseKeyFormat(k)) return toast('Invalid key'); syncCurrentAccountToRegistry(); state.patients = document.getElementById('ncSeedDemo').checked ? getDemoPatients().slice(0, 1) : []; state.medicines = normalizeMedicinesList(DEFAULT_MEDICINES); state.settings = { ...DEFAULT_SETTINGS, accountId: 'acc_' + Date.now(), logo: document.getElementById('ncLogo').value.trim() || '🏥', logoDataUrl: pendingNewClinicLogoDataUrl, clinicName: document.getElementById('ncName').value.trim(), doctorName: document.getElementById('ncDoctor').value.trim(), degree: document.getElementById('ncDegree').value.trim() || 'MBBS, MD', staffPin: document.getElementById('ncStaffPin').value.trim() || '1111', doctorPin: document.getElementById('ncDoctorPin').value.trim() || '2222', adminPin: document.getElementById('ncAdminPin').value.trim() || '3333', licenseKey: k, licenseExpiry: document.getElementById('ncExpiry').value, licenseRevoked: false, clockTampered: false, lastSeenAt: Date.now() }; state.role = 'reception'; state.unlockedRoles = { reception: true, doctor: false, admin: true }; saveState(); applyBranding(); renderAdminAccounts(); closeNewClinicModal(); closeSettings(); renderAll(); toast('New clinic activated'); }
+        function exportCSV() { if (!guardAction('CSV')) return; const escCsv = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' | ')}"`; const rows = ['Token,Date,Name,Mobile,Fee,MedBill,Total,Status,Rx'].concat(state.patients.map(p => [p.token, p.date || '', escCsv(p.name), escCsv(p.mobile || ''), p.fee || 0, p.medBillTotal || 0, p.grandTotal ?? p.fee ?? 0, escCsv(p.status), escCsv(p.rx || '')].join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = `clinic_${todayISO()}.csv`; a.click(); }
         function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `clinic_backup_${todayISO()}.json`; a.click(); }
-        function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.patients) state.patients = d.patients; if (d.medicines) state.medicines = d.medicines; if (d.accounts) state.accounts = d.accounts; if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings }; saveState(); applyBranding(); renderAll(); toast('Restored'); } catch { toast('Invalid JSON'); } }; r.readAsText(f); }
-        function resetDemoData() { if (!state.unlockedRoles.admin || !confirm('Reset Demo Data?')) return; state.patients = getDemoPatients(); state.medicines = [...DEFAULT_MEDICINES]; state.settings = { ...DEFAULT_SETTINGS, accountId: state.settings.accountId, lastSeenAt: Date.now(), clockTampered: false }; saveState(); applyBranding(); renderAdminAccounts(); closeSettings(); renderAll(); toast('Reset complete'); }
-        function renderAll() { renderStats(); renderQueue(); renderHistory(); renderMedicines(); updateRoleUI(); }
+        function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.patients) state.patients = d.patients; if (d.medicines) state.medicines = normalizeMedicinesList(d.medicines); if (d.accounts) state.accounts = d.accounts; if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings }; saveState(); applyBranding(); renderAll(); toast('Restored'); } catch { toast('Invalid JSON'); } }; r.readAsText(f); }
+        function resetDemoData() { if (!state.unlockedRoles.admin || !confirm('Reset Demo Data?')) return; state.patients = getDemoPatients(); state.medicines = normalizeMedicinesList(DEFAULT_MEDICINES); state.settings = { ...DEFAULT_SETTINGS, accountId: state.settings.accountId, lastSeenAt: Date.now(), clockTampered: false }; saveState(); applyBranding(); renderAdminAccounts(); closeSettings(); renderAll(); toast('Reset complete'); }
+        function renderAll() { renderStats(); renderLowStockAlert(); renderQueue(); renderHistory(); renderMedicines(); updateRoleUI(); }
         document.addEventListener('DOMContentLoaded', () => { loadState(); applyBranding(); renderAll(); });
     </script>
 </body>
