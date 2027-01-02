@@ -6,7 +6,7 @@
   <title>Clinic OPD + Rx + Pharmacy + Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    .drop-over { outline: 2px dashed #0d9488; background: #f0fdfa !important; }
+    .drop-active { outline: 2px dashed #0d9488; background: #f0fdfa !important; }
     @media print {
       body * { visibility: hidden; }
       #printBox, #printBox * { visibility: visible; }
@@ -29,12 +29,9 @@
       </div>
     </header>
 
-    <div id="licenseBar" class="hidden rounded-xl px-4 py-2 text-xs font-bold bg-rose-600 text-white flex justify-between items-center gap-2">
+    <div id="licenseBar" class="hidden rounded-xl px-4 py-2 text-xs font-bold bg-rose-600 text-white flex justify-between items-center">
       <span id="licenseMsg"></span>
-      <div class="flex gap-2">
-        <button onclick="verifyOnlinePackage(true)" class="px-2.5 py-1 rounded bg-slate-900 text-white">Online Check</button>
-        <button onclick="openAdminModal()" class="px-3 py-1 rounded bg-white text-slate-900">Fix License</button>
-      </div>
+      <button onclick="openAdminModal()" class="px-3 py-1 rounded bg-white text-slate-900">Fix License</button>
     </div>
 
     <div class="flex flex-wrap gap-2">
@@ -52,10 +49,10 @@
       </div>
 
       <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-bold">
-        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropStatus(event,'waiting')" class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-center text-amber-900">Drop: Waiting</div>
-        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropStatus(event,'sent')" class="bg-indigo-50 border border-indigo-200 rounded-xl p-2 text-center text-indigo-900">Drop: Sent</div>
-        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropStatus(event,'cabin')" class="bg-fuchsia-50 border border-fuchsia-200 rounded-xl p-2 text-center text-fuchsia-900">Drop: In Cabin</div>
-        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropStatus(event,'done')" class="bg-emerald-50 border border-emerald-200 rounded-xl p-2 text-center text-emerald-900">Drop: Done</div>
+        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropQueueStatus(event,'waiting')" class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-center text-amber-900">Drop: Waiting</div>
+        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropQueueStatus(event,'sent')" class="bg-indigo-50 border border-indigo-200 rounded-xl p-2 text-center text-indigo-900">Drop: In Queue</div>
+        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropQueueStatus(event,'cabin')" class="bg-fuchsia-50 border border-fuchsia-200 rounded-xl p-2 text-center text-fuchsia-900">Drop: In Cabin</div>
+        <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropQueueStatus(event,'done')" class="bg-emerald-50 border border-emerald-200 rounded-xl p-2 text-center text-emerald-900">Drop: Completed</div>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -71,7 +68,9 @@
         <input id="mName" required placeholder="Medicine Name" class="px-3 py-2 border rounded-xl text-sm col-span-2" />
         <input id="mDose" placeholder="500mg" class="px-3 py-2 border rounded-xl text-sm" />
         <select id="mCat" class="px-2 py-2 border rounded-xl text-sm">
-          <option>Allopathy</option><option>Ayurvedic</option><option>Surgical</option>
+          <option value="Allopathy">Allopathy</option>
+          <option value="Ayurvedic">Ayurvedic</option>
+          <option value="Surgical">Surgical</option>
         </select>
         <input id="mPrice" type="number" min="0" value="10" placeholder="Rate ₹" class="px-3 py-2 border rounded-xl text-sm" />
         <input id="mStock" type="number" min="0" value="25" placeholder="Stock" class="px-3 py-2 border rounded-xl text-sm" />
@@ -82,14 +81,13 @@
 
     <section id="tab-reports" class="hidden space-y-3">
       <div class="bg-white p-4 rounded-2xl border space-y-3">
-        <h2 class="font-extrabold text-sm">Backup, Package & Export</h2>
+        <h2 class="font-extrabold text-sm">Backup & Export</h2>
         <div class="flex flex-wrap gap-2">
           <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Export CSV</button>
           <button onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Export JSON</button>
           <label class="px-4 py-2 rounded-xl bg-slate-100 border text-xs font-bold cursor-pointer">
-            Import JSON / Package <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            Import JSON <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
           </label>
-          <button onclick="verifyOnlinePackage(true)" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Sync Online License</button>
           <button onclick="resetAllData()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Reset Demo</button>
         </div>
       </div>
@@ -126,16 +124,17 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs font-extrabold text-teal-800">Doctor Prescription & Pharmacy Bill</div>
             <div class="flex gap-1 text-[11px] font-bold">
-              <button type="button" onclick="setCatFilter('ALL')" class="px-2 py-0.5 rounded bg-slate-900 text-white">All</button>
-              <button type="button" onclick="setCatFilter('Allopathy')" class="px-2 py-0.5 rounded bg-teal-50 border border-teal-200">Allopathy</button>
-              <button type="button" onclick="setCatFilter('Ayurvedic')" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">Ayurvedic</button>
+              <button type="button" onclick="setRxFilter('ALL')" class="px-2 py-0.5 rounded bg-slate-900 text-white">All</button>
+              <button type="button" onclick="setRxFilter('Allopathy')" class="px-2 py-0.5 rounded bg-teal-50 border border-teal-200">Allopathy</button>
+              <button type="button" onclick="setRxFilter('Ayurvedic')" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">Ayurvedic</button>
+              <button type="button" onclick="setRxFilter('Surgical')" class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200">Surgical</button>
             </div>
           </div>
           <input id="pDiag" data-doc placeholder="Diagnosis" class="w-full px-3 py-2 border rounded-xl text-sm" />
           <input id="rxSearch" data-doc oninput="renderRxChips()" placeholder="Search medicine..." class="w-full px-3 py-1.5 bg-slate-50 border rounded-xl text-xs" />
           <div id="rxChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 bg-slate-50 rounded-xl border"></div>
-          <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropMed(event)" class="border-2 border-dashed border-teal-300 rounded-xl p-2 space-y-1.5">
-            <div class="text-[11px] font-bold text-teal-900">Drag & Drop medicine here (or tap above)</div>
+          <div ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropRxMed(event)" class="border-2 border-dashed border-teal-300 rounded-xl p-2 space-y-1.5">
+            <div class="text-[11px] font-bold text-teal-900">Drag & Drop medicine here (or tap chip)</div>
             <textarea id="pRx" data-doc rows="3" placeholder="Prescription..." class="w-full p-3 border rounded-xl text-sm"></textarea>
             <div id="selectedMeds" class="space-y-1 text-xs"></div>
           </div>
@@ -158,25 +157,20 @@
   <div id="adminModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-3 z-50">
     <div class="bg-white w-full max-w-xl rounded-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
       <div class="bg-slate-900 text-white px-5 py-3 flex justify-between items-center">
-        <h3 id="adminTitle" class="font-bold text-sm">Clinic Settings & License</h3>
+        <h3 class="font-bold text-sm">Clinic Settings & License</h3>
         <button onclick="closeAdminModal()" class="px-2 py-1 bg-white/20 rounded">✕</button>
       </div>
       <form onsubmit="saveSettings(event)" class="p-5 space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input id="sClinic" required placeholder="Hospital / Clinic Name" class="px-3 py-2 border rounded-xl text-sm" />
-          <input id="sDoctor" required placeholder="Doctor / Head Name" class="px-3 py-2 border rounded-xl text-sm" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input id="sAddress" placeholder="Address" class="px-3 py-2 border rounded-xl text-sm" />
-          <input id="sPhone" placeholder="Phone / UPI" class="px-3 py-2 border rounded-xl text-sm" />
+          <input id="sClinic" required placeholder="Clinic Name" class="px-3 py-2 border rounded-xl text-sm" />
+          <input id="sDoctor" required placeholder="Doctor Name" class="px-3 py-2 border rounded-xl text-sm" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <input id="sStaffPin" placeholder="Staff PIN" class="px-3 py-2 border rounded-xl text-sm" />
           <input id="sDocPin" placeholder="Doctor PIN" class="px-3 py-2 border rounded-xl text-sm" />
         </div>
-        <div id="masterFields" class="bg-amber-50 p-3 rounded-xl border border-amber-300 space-y-2 hidden">
+        <div id="masterFields" class="bg-amber-50 p-3 rounded-xl border border-amber-300 space-y-2">
           <div class="text-xs font-extrabold text-amber-950">Master Admin Only (PIN: 9999)</div>
-          <input id="sVerifyUrl" placeholder="https://your-worker.example.com/verify" class="w-full px-3 py-2 bg-white border rounded-xl text-xs" />
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <input id="sLicenseKey" placeholder="LIC-2027-XXXX" class="px-3 py-2 bg-white border rounded-xl text-xs font-mono" />
             <input id="sExpiry" type="date" class="px-3 py-2 bg-white border rounded-xl text-xs" />
@@ -184,7 +178,7 @@
           <label class="flex items-center gap-2 text-xs font-bold">
             <input type="checkbox" id="sRevoked" /> Revoke / Lock License
           </label>
-          <button type="button" onclick="downloadCustomerPackage()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Export Customer Package (.pkg.json)</button>
+          <button type="button" onclick="downloadCustomerPackage()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Export Customer Package (.json)</button>
         </div>
         <button class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm">Save Settings</button>
       </form>
@@ -207,9 +201,9 @@
     const today = () => new Date().toISOString().split('T')[0];
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
-    const SEED_MEDS = [
+    const MED_CATALOG = [
       ['Paracetamol','500mg','Allopathy',10,40], ['Dolo 650','650mg','Allopathy',15,50], ['Azithromycin','500mg','Allopathy',35,12],
-      ['Amoxicillin+Clav','625mg','Allopathy',40,20], ['Cefixime','200mg','Allopathy',38,18], ['Pantoprazole','40mg','Allopathy',18,35],
+      ['Amoxicillin+Clav','625mg','Allopathy',40,25], ['Cefixime','200mg','Allopathy',38,20], ['Pantoprazole','40mg','Allopathy',18,35],
       ['Pan-D','40/30mg','Allopathy',22,30], ['Cetirizine','10mg','Allopathy',8,40], ['Montelukast+Levo','10/5mg','Allopathy',28,20],
       ['Aceclofenac+Para','100/325mg','Allopathy',14,30], ['Metformin','500mg','Allopathy',10,45], ['Telmisartan','40mg','Allopathy',24,30],
       ['Amlodipine','5mg','Allopathy',11,35], ['Atorvastatin','10mg','Allopathy',18,30], ['Ondansetron','4mg','Allopathy',12,25],
@@ -227,17 +221,14 @@
       settings: {
         clinic: 'Shree Clinic',
         doctor: 'Dr. Patel • MBBS, MD',
-        address: 'CG Road, Ahmedabad',
-        phone: '+91 98250 00000',
         staffPin: '1111',
         docPin: '2222',
         masterPin: '9999',
-        verifyUrl: '',
         licenseKey: 'LIC-2027-DEMO',
         expiry: '2027-12-31',
         revoked: false
       },
-      medicines: SEED_MEDS.map((m, i) => ({ id: 'm' + (i + 1), name: m[0], dose: m[1], cat: m[2], price: m[3], stock: m[4] })),
+      medicines: MED_CATALOG.map((m, i) => ({ id: 'm' + (i + 1), name: m[0], dose: m[1], cat: m[2], price: m[3], stock: m[4] })),
       patients: [
         { id: 'p1', token: 1, date: today(), name: 'Rameshbhai', mobile: '9825011111', age: 42, gender: 'Male', fee: 200, payMode: 'UPI', bp: '120/80', temp: '99F', weight: '70', complaint: 'Fever', diag: 'Viral Fever', rx: 'Paracetamol 500mg 1-0-1', advice: 'Rest & fluids', meds: [], medBill: 0, total: 200, status: 'done', deducted: true }
       ]
@@ -247,7 +238,7 @@
     let draftMeds = [];
     let masterUnlocked = false;
     let rxCat = 'ALL';
-    let dragItem = null;
+    let dragCtx = null;
 
     function loadDB() {
       try {
@@ -261,57 +252,64 @@
     function saveDB() { localStorage.setItem(KEY, JSON.stringify(db)); }
 
     function isLicenseValid() {
-      if (db.settings.revoked) return 'License revoked by Master Admin.';
+      if (db.settings.revoked) return 'License revoked by Admin.';
       if (!db.settings.expiry || today() > db.settings.expiry) return `License expired on ${db.settings.expiry || '-'}.`;
       return '';
     }
+
     function checkLicenseGuard() {
-      const err = isLicenseValid(), bar = document.getElementById('licenseBar');
-      if (err) { bar.classList.remove('hidden'); document.getElementById('licenseMsg').textContent = err; return false; }
-      bar.classList.add('hidden'); return true;
+      const err = isLicenseValid();
+      const bar = document.getElementById('licenseBar');
+      if (err) {
+        bar.classList.remove('hidden');
+        document.getElementById('licenseMsg').textContent = err;
+        return false;
+      }
+      bar.classList.add('hidden');
+      return true;
     }
 
-    async function verifyOnlinePackage(showAlert = false) {
-      const url = (db.settings.verifyUrl || '').trim();
-      if (!url) { if (showAlert) alert('Online verify URL set નથી (Master Admin માં સેટ કરો).'); return; }
-      try {
-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ licenseKey: db.settings.licenseKey, clinic: db.settings.clinic }) });
-        if (!res.ok) throw new Error('HTTP');
-        const d = await res.json();
-        if (typeof d.revoked === 'boolean') db.settings.revoked = d.revoked;
-        if (d.expiry) db.settings.expiry = String(d.expiry).slice(0, 10);
-        saveDB(); renderAll();
-        if (showAlert) alert('Online license synced.');
-      } catch { if (showAlert) alert('Online check failed; local license rule active.'); }
-    }
-
-    function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drop-over'); }
-    function leaveDrop(e) { e.currentTarget.classList.remove('drop-over'); }
-    function startDrag(e, item) { dragItem = item; e.dataTransfer.setData('text/plain', JSON.stringify(item)); }
-    function dropStatus(e, status) {
+    function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drop-active'); }
+    function leaveDrop(e) { e.currentTarget.classList.remove('drop-active'); }
+    function startDrag(e, ctx) { dragCtx = ctx; e.dataTransfer.setData('text/plain', JSON.stringify(ctx)); }
+    function dropQueueStatus(e, status) {
       e.preventDefault(); leaveDrop(e);
-      if (!checkLicenseGuard()) return;
-      if (dragItem?.type !== 'patient') return;
-      const p = db.patients.find(x => x.id === dragItem.id);
+      if (!checkLicenseGuard() || dragCtx?.type !== 'patient') return;
+      const p = db.patients.find(x => x.id === dragCtx.id);
       if (p) { p.status = status; saveDB(); renderAll(); }
     }
-    function dropMed(e) {
+    function dropRxMed(e) {
       e.preventDefault(); leaveDrop(e);
       if (db.role !== 'doctor') return alert('Switch to Doctor (2222)');
-      if (dragItem?.type === 'med') addDraftMed(dragItem.id);
+      if (dragCtx?.type === 'med') addDraftMed(dragCtx.id);
+    }
+    function dropMedOrder(e, targetId) {
+      e.preventDefault(); leaveDrop(e);
+      if (dragCtx?.type !== 'medOrder' || dragCtx.id === targetId) return;
+      const from = db.medicines.findIndex(x => x.id === dragCtx.id);
+      const to = db.medicines.findIndex(x => x.id === targetId);
+      if (from < 0 || to < 0) return;
+      const [item] = db.medicines.splice(from, 1);
+      db.medicines.splice(to, 0, item);
+      saveDB(); renderMeds();
     }
 
     function setRole(role) {
-      const pin = prompt(role === 'doctor' ? 'Enter Doctor PIN:' : 'Enter Staff PIN:');
+      const pin = prompt(role === 'doctor' ? 'Enter Doctor PIN (2222):' : 'Enter Staff PIN (1111):');
       if (pin === null) return;
-      if (pin.trim() !== (role === 'doctor' ? db.settings.docPin : db.settings.staffPin)) return alert('Wrong PIN');
-      db.role = role; saveDB(); renderAll();
+      const expected = role === 'doctor' ? db.settings.docPin : db.settings.staffPin;
+      if (pin.trim() !== expected) return alert('Wrong PIN');
+      db.role = role;
+      saveDB();
+      renderAll();
     }
 
     function showTab(tab) {
       ['opd', 'pharmacy', 'reports'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('tabBtn-' + t).className = t === tab ? 'px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold' : 'px-4 py-2 rounded-xl bg-white text-slate-800 border text-xs font-bold';
+        document.getElementById('tabBtn-' + t).className = t === tab
+          ? 'px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold'
+          : 'px-4 py-2 rounded-xl bg-white text-slate-800 border text-xs font-bold';
       });
     }
 
@@ -355,26 +353,42 @@
       `).join('') || '<div class="text-sm text-slate-500">No patients today.</div>';
     }
 
-    function sendToDoc(id) { if (!checkLicenseGuard()) return; const p = db.patients.find(x => x.id === id); if (p) { p.status = 'sent'; saveDB(); renderAll(); } }
+    function sendToDoc(id) {
+      if (!checkLicenseGuard()) return;
+      const p = db.patients.find(x => x.id === id);
+      if (p) { p.status = 'sent'; saveDB(); renderAll(); }
+    }
+
     function deletePatient(id) {
       const p = db.patients.find(x => x.id === id);
       if (!p || !confirm('Delete ' + p.name + '?')) return;
-      if (p.deducted && Array.isArray(p.meds)) p.meds.forEach(item => { const m = db.medicines.find(x => x.id === item.id); if (m) m.stock += item.qty; });
-      db.patients = db.patients.filter(x => x.id !== id); saveDB(); renderAll();
+      if (p.deducted && Array.isArray(p.meds)) {
+        p.meds.forEach(item => {
+          const m = db.medicines.find(x => x.id === item.id);
+          if (m) m.stock += item.qty;
+        });
+      }
+      db.patients = db.patients.filter(x => x.id !== id);
+      saveDB();
+      renderAll();
     }
 
-    function setCatFilter(cat) { rxCat = cat; renderRxChips(); }
+    function setRxFilter(cat) { rxCat = cat; renderRxChips(); }
 
     function openPatientModal(id = null) {
       if (!checkLicenseGuard()) return;
       const isDoc = db.role === 'doctor';
       draftMeds = []; rxCat = 'ALL';
       ['pId','pName','pMobile','pAge','pBP','pTemp','pWeight','pComplaint','pDiag','pRx','pAdvice','rxSearch'].forEach(k => document.getElementById(k).value = '');
-      pGender.value = 'Male'; pFee.value = 200; pPayMode.value = 'Cash'; pmTitle.textContent = 'New Token';
+      document.getElementById('pGender').value = 'Male';
+      document.getElementById('pFee').value = 200;
+      document.getElementById('pPayMode').value = 'Cash';
+      document.getElementById('pmTitle').textContent = 'New Token';
+
       if (id) {
         const p = db.patients.find(x => x.id === id);
         if (p) {
-          pmTitle.textContent = `Token #${p.token} — ${p.name}`;
+          document.getElementById('pmTitle').textContent = `Token #${p.token} — ${p.name}`;
           pId.value = p.id; pName.value = p.name; pMobile.value = p.mobile || ''; pAge.value = p.age || '';
           pGender.value = p.gender || 'Male'; pFee.value = p.fee || 200; pPayMode.value = p.payMode || 'Cash';
           pBP.value = p.bp || ''; pTemp.value = p.temp || ''; pWeight.value = p.weight || ''; pComplaint.value = p.complaint || '';
@@ -382,21 +396,28 @@
           draftMeds = Array.isArray(p.meds) ? p.meds.map(x => ({ ...x })) : [];
         }
       }
+
       document.querySelectorAll('[data-doc]').forEach(el => el.disabled = !isDoc);
-      btnSavePatient.textContent = isDoc ? 'Complete Rx & Deduct Stock' : 'Save Token';
-      btnSendDoc.classList.toggle('hidden', isDoc);
-      renderRxChips(); renderDraftMeds();
-      patientModal.classList.remove('hidden'); patientModal.classList.add('flex');
+      document.getElementById('btnSavePatient').textContent = isDoc ? 'Complete Rx & Deduct Stock' : 'Save Token';
+      document.getElementById('btnSendDoc').classList.toggle('hidden', isDoc);
+      renderRxChips();
+      renderDraftMeds();
+      document.getElementById('patientModal').classList.remove('hidden');
+      document.getElementById('patientModal').classList.add('flex');
     }
-    function closePatientModal() { patientModal.classList.add('hidden'); patientModal.classList.remove('flex'); }
+
+    function closePatientModal() {
+      document.getElementById('patientModal').classList.add('hidden');
+      document.getElementById('patientModal').classList.remove('flex');
+    }
 
     function renderRxChips() {
       const isDoc = db.role === 'doctor';
-      const q = (rxSearch.value || '').trim().toLowerCase();
-      const rows = db.medicines.filter(m => (rxCat === 'ALL' || m.cat === rxCat) && (!q || m.name.toLowerCase().includes(q)));
-      rxChips.innerHTML = rows.map(m => `
-        <button type="button" draggable="${isDoc}" ondragstart="startDrag(event,{type:'med',id:'${m.id}'})" ${isDoc ? '' : 'disabled'} onclick="addDraftMed('${m.id}')" class="px-2.5 py-1 rounded-full border text-xs font-semibold cursor-grab ${m.cat === 'Ayurvedic' ? 'bg-emerald-50 border-emerald-200' : 'bg-teal-50 border-teal-200'} ${isDoc ? '' : 'opacity-50'}">
-          ⠿ + ${esc(m.name)} (₹${m.price} • ${m.stock})
+      const q = (document.getElementById('rxSearch')?.value || '').trim().toLowerCase();
+      const rows = db.medicines.filter(m => (rxCat === 'ALL' || (m.cat || 'Allopathy') === rxCat) && (!q || m.name.toLowerCase().includes(q)));
+      document.getElementById('rxChips').innerHTML = rows.map(m => `
+        <button type="button" draggable="${isDoc}" ondragstart="startDrag(event,{type:'med',id:'${m.id}'})" ${isDoc ? '' : 'disabled'} onclick="addDraftMed('${m.id}')" class="px-2.5 py-1 rounded-full border text-xs font-semibold cursor-grab ${m.cat === 'Ayurvedic' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : m.cat === 'Surgical' ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-teal-50 border-teal-200 text-teal-900'} ${isDoc ? '' : 'opacity-50'}">
+          ⠿ + ${esc(m.name)} (₹${m.price} • Stk:${m.stock})
         </button>
       `).join('');
     }
@@ -405,16 +426,20 @@
       const m = db.medicines.find(x => x.id === id);
       if (!m || m.stock <= 0) return alert('Out of stock');
       const ex = draftMeds.find(x => x.id === m.id);
-      if (ex) { if (ex.qty + 1 > m.stock) return alert('Max stock reached'); ex.qty += 1; }
-      else draftMeds.push({ id: m.id, name: m.name, price: m.price, qty: 1 });
+      if (ex) {
+        if (ex.qty + 1 > m.stock) return alert('Max stock reached');
+        ex.qty += 1;
+      } else {
+        draftMeds.push({ id: m.id, name: m.name, price: m.price, qty: 1 });
+      }
       const line = `${m.name} (${m.dose}) - 1-0-1`;
       if (!pRx.value.includes(m.name)) pRx.value = (pRx.value ? pRx.value + '\n' : '') + line;
       renderDraftMeds();
     }
 
     function renderDraftMeds() {
-      selectedMeds.innerHTML = draftMeds.map((x, i) => `
-        <div class="flex justify-between bg-white px-3 py-1.5 rounded-lg border">
+      document.getElementById('selectedMeds').innerHTML = draftMeds.map((x, i) => `
+        <div class="flex justify-between bg-slate-50 px-3 py-1.5 rounded-lg border">
           <span>${esc(x.name)} × ${x.qty}</span>
           <span>₹${x.price * x.qty} <button type="button" onclick="draftMeds.splice(${i},1);renderDraftMeds()" class="ml-2 text-rose-600 font-bold">✕</button></span>
         </div>
@@ -425,40 +450,99 @@
     function calcBill() {
       const medBill = draftMeds.reduce((s, x) => s + x.price * x.qty, 0);
       const fee = Number(pFee.value || 0);
-      medBillView.textContent = medBill; grandTotalView.textContent = fee + medBill;
+      document.getElementById('medBillView').textContent = medBill;
+      document.getElementById('grandTotalView').textContent = fee + medBill;
       return { medBill, total: fee + medBill };
     }
 
     function savePatient(e, forceStatus = null) {
       if (e) e.preventDefault();
       if (!checkLicenseGuard()) return;
-      const isDoc = db.role === 'doctor', status = forceStatus || (isDoc ? 'done' : 'waiting'), bill = calcBill();
-      const id = pId.value, existing = id ? db.patients.find(x => x.id === id) : null;
-      if (existing && existing.deducted && Array.isArray(existing.meds)) existing.meds.forEach(item => { const m = db.medicines.find(x => x.id === item.id); if (m) m.stock += item.qty; });
+      const isDoc = db.role === 'doctor';
+      const status = forceStatus || (isDoc ? 'done' : 'waiting');
+      const bill = calcBill();
+      const id = pId.value;
+      const existing = id ? db.patients.find(x => x.id === id) : null;
+
+      if (existing && existing.deducted && Array.isArray(existing.meds)) {
+        existing.meds.forEach(item => {
+          const m = db.medicines.find(x => x.id === item.id);
+          if (m) m.stock += item.qty;
+        });
+      }
+
       const medsToSave = isDoc ? draftMeds.map(x => ({ ...x })) : (existing?.meds || []);
       const shouldDeduct = status === 'done' && isDoc;
-      if (shouldDeduct) medsToSave.forEach(item => { const m = db.medicines.find(x => x.id === item.id); if (m) m.stock = Math.max(0, m.stock - item.qty); });
+      if (shouldDeduct) {
+        medsToSave.forEach(item => {
+          const m = db.medicines.find(x => x.id === item.id);
+          if (m) m.stock = Math.max(0, m.stock - item.qty);
+        });
+      }
+
       const token = existing ? existing.token : (db.patients.filter(x => x.date === today()).length + 1);
-      const record = { id: existing ? existing.id : 'p_' + Date.now(), token, date: existing ? existing.date : today(), name: pName.value.trim(), mobile: pMobile.value.trim(), age: pAge.value.trim(), gender: pGender.value, fee: Number(pFee.value || 0), payMode: pPayMode.value, bp: pBP.value.trim(), temp: pTemp.value.trim(), weight: pWeight.value.trim(), complaint: pComplaint.value.trim(), diag: isDoc ? pDiag.value.trim() : (existing?.diag || ''), rx: isDoc ? pRx.value.trim() : (existing?.rx || ''), advice: isDoc ? pAdvice.value.trim() : (existing?.advice || ''), meds: medsToSave, medBill: isDoc ? bill.medBill : (existing?.medBill || 0), total: isDoc ? bill.total : (Number(pFee.value || 0) + (existing?.medBill || 0)), status, deducted: shouldDeduct };
-      if (existing) Object.assign(existing, record); else db.patients.unshift(record);
-      saveDB(); closePatientModal(); renderAll();
+      const record = {
+        id: existing ? existing.id : 'p_' + Date.now(),
+        token,
+        date: existing ? existing.date : today(),
+        name: pName.value.trim(),
+        mobile: pMobile.value.trim(),
+        age: pAge.value.trim(),
+        gender: pGender.value,
+        fee: Number(pFee.value || 0),
+        payMode: pPayMode.value,
+        bp: pBP.value.trim(),
+        temp: pTemp.value.trim(),
+        weight: pWeight.value.trim(),
+        complaint: pComplaint.value.trim(),
+        diag: isDoc ? pDiag.value.trim() : (existing?.diag || ''),
+        rx: isDoc ? pRx.value.trim() : (existing?.rx || ''),
+        advice: isDoc ? pAdvice.value.trim() : (existing?.advice || ''),
+        meds: medsToSave,
+        medBill: isDoc ? bill.medBill : (existing?.medBill || 0),
+        total: isDoc ? bill.total : (Number(pFee.value || 0) + (existing?.medBill || 0)),
+        status,
+        deducted: shouldDeduct
+      };
+
+      if (existing) Object.assign(existing, record);
+      else db.patients.unshift(record);
+
+      saveDB();
+      closePatientModal();
+      renderAll();
     }
 
     function addMedicine(e) {
-      e.preventDefault(); if (!checkLicenseGuard()) return;
-      const name = mName.value.trim(), stock = Math.max(0, Number(mStock.value || 0)), price = Math.max(0, Number(mPrice.value || 0)), dose = mDose.value.trim() || '500mg', cat = mCat.value;
+      e.preventDefault();
+      if (!checkLicenseGuard()) return;
+      const name = mName.value.trim();
+      const stock = Math.max(0, Number(mStock.value || 0));
+      const price = Math.max(0, Number(mPrice.value || 0));
+      const dose = mDose.value.trim() || '500mg';
+      const cat = mCat.value || 'Allopathy';
       const ex = db.medicines.find(m => m.name.toLowerCase() === name.toLowerCase());
-      if (ex) { ex.stock += stock; ex.price = price; ex.cat = cat; } else db.medicines.unshift({ id: 'm_' + Date.now(), name, dose, cat, price, stock });
-      mName.value = ''; mDose.value = ''; saveDB(); renderAll();
+      if (ex) { ex.stock += stock; ex.price = price; ex.cat = cat; }
+      else db.medicines.unshift({ id: 'm_' + Date.now(), name, dose, cat, price, stock });
+      mName.value = ''; mDose.value = '';
+      saveDB();
+      renderAll();
     }
-    function adjStock(id, d) { const m = db.medicines.find(x => x.id === id); if (m) { m.stock = Math.max(0, m.stock + d); saveDB(); renderAll(); } }
+
+    function adjStock(id, d) {
+      const m = db.medicines.find(x => x.id === id);
+      if (!m) return;
+      m.stock = Math.max(0, m.stock + d);
+      saveDB();
+      renderAll();
+    }
 
     function renderMeds() {
-      medGrid.innerHTML = db.medicines.map(m => `
-        <div draggable="true" ondragstart="startDrag(event,{type:'medOrder',id:'${m.id}'})" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropMedReorder(event,'${m.id}')" class="bg-white p-3.5 rounded-2xl border flex justify-between items-center cursor-grab">
+      document.getElementById('medGrid').innerHTML = db.medicines.map(m => `
+        <div draggable="true" ondragstart="startDrag(event,{type:'medOrder',id:'${m.id}'})" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropMedOrder(event,'${m.id}')" class="bg-white p-3.5 rounded-2xl border flex justify-between items-center cursor-grab">
           <div>
-            <div class="font-bold text-sm">⠿ ${esc(m.name)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100">${esc(m.cat || 'Allopathy')}</span></div>
-            <div class="text-xs text-slate-500">${esc(m.dose)} • ₹${m.price} • Stock: <b class="${m.stock <= 5 ? 'text-rose-600' : 'text-emerald-700'}">${m.stock}</b></div>
+            <div class="font-bold text-sm">⠿ ${esc(m.name)} <span class="text-xs text-slate-500">(${esc(m.dose)} • ${esc(m.cat || 'Allopathy')})</span></div>
+            <div class="text-xs text-slate-500">₹${m.price} • Stock: <b class="${m.stock <= 5 ? 'text-rose-600' : 'text-emerald-700'}">${m.stock}</b></div>
           </div>
           <div class="flex gap-1">
             <button onclick="adjStock('${m.id}', -1)" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold">-</button>
@@ -467,77 +551,125 @@
         </div>
       `).join('');
     }
-    function dropMedReorder(e, targetId) {
-      e.preventDefault(); leaveDrop(e);
-      if (dragItem?.type !== 'medOrder' || dragItem.id === targetId) return;
-      const from = db.medicines.findIndex(x => x.id === dragItem.id), to = db.medicines.findIndex(x => x.id === targetId);
-      if (from < 0 || to < 0) return;
-      const [item] = db.medicines.splice(from, 1); db.medicines.splice(to, 0, item);
-      saveDB(); renderMeds();
-    }
 
     function openAdminModal() {
-      const pin = prompt('Enter PIN (Staff/Doc = Clinic details & PINs; 9999 = Master Admin):');
+      const pin = prompt('Enter Admin/Clinic PIN (Staff/Doc can edit clinic; 9999 = Master Admin):');
       if (pin === null) return;
       masterUnlocked = pin.trim() === db.settings.masterPin;
-      if (!masterUnlocked && pin.trim() !== db.settings.docPin && pin.trim() !== db.settings.staffPin) return alert('Invalid PIN');
-      adminTitle.textContent = masterUnlocked ? 'Master Admin — Package & License' : 'Clinic Details & Passwords';
-      sClinic.value = db.settings.clinic; sDoctor.value = db.settings.doctor;
-      sAddress.value = db.settings.address || ''; sPhone.value = db.settings.phone || '';
-      sStaffPin.value = db.settings.staffPin; sDocPin.value = db.settings.docPin;
-      sVerifyUrl.value = db.settings.verifyUrl || ''; sLicenseKey.value = db.settings.licenseKey;
-      sExpiry.value = db.settings.expiry; sRevoked.checked = !!db.settings.revoked;
-      masterFields.classList.toggle('hidden', !masterUnlocked);
-      adminModal.classList.remove('hidden'); adminModal.classList.add('flex');
+      const allowed = masterUnlocked || pin.trim() === db.settings.docPin || pin.trim() === db.settings.staffPin;
+      if (!allowed) return alert('Invalid PIN');
+      sClinic.value = db.settings.clinic;
+      sDoctor.value = db.settings.doctor;
+      sStaffPin.value = db.settings.staffPin;
+      sDocPin.value = db.settings.docPin;
+      sLicenseKey.value = db.settings.licenseKey;
+      sExpiry.value = db.settings.expiry;
+      sRevoked.checked = !!db.settings.revoked;
+      document.getElementById('masterFields').classList.toggle('hidden', !masterUnlocked);
+      document.getElementById('adminModal').classList.remove('hidden');
+      document.getElementById('adminModal').classList.add('flex');
     }
-    function closeAdminModal() { adminModal.classList.add('hidden'); adminModal.classList.remove('flex'); }
+
+    function closeAdminModal() {
+      document.getElementById('adminModal').classList.add('hidden');
+      document.getElementById('adminModal').classList.remove('flex');
+    }
 
     function saveSettings(e) {
       e.preventDefault();
-      db.settings.clinic = sClinic.value.trim(); db.settings.doctor = sDoctor.value.trim();
-      db.settings.address = sAddress.value.trim(); db.settings.phone = sPhone.value.trim();
-      db.settings.staffPin = sStaffPin.value.trim() || '1111'; db.settings.docPin = sDocPin.value.trim() || '2222';
+      db.settings.clinic = sClinic.value.trim();
+      db.settings.doctor = sDoctor.value.trim();
+      db.settings.staffPin = sStaffPin.value.trim() || '1111';
+      db.settings.docPin = sDocPin.value.trim() || '2222';
       if (masterUnlocked) {
-        db.settings.verifyUrl = sVerifyUrl.value.trim();
         db.settings.licenseKey = sLicenseKey.value.trim();
         db.settings.expiry = sExpiry.value;
         db.settings.revoked = sRevoked.checked;
       }
-      saveDB(); closeAdminModal(); renderAll();
+      saveDB();
+      closeAdminModal();
+      renderAll();
     }
 
     function downloadCustomerPackage() {
       if (!masterUnlocked) return alert('Master Admin only');
-      const pkg = { type: 'clinic_package', exportedAt: new Date().toISOString(), settings: { ...db.settings, masterPin: undefined }, medicines: db.medicines };
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' })); a.download = 'clinic.pkg.json'; a.click();
+      const pkg = {
+        type: 'clinic_package',
+        exportedAt: new Date().toISOString(),
+        settings: { ...db.settings, masterPin: undefined },
+        medicines: db.medicines
+      };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' }));
+      a.download = 'clinic_package.json';
+      a.click();
     }
 
     function openPrint(id) {
-      const p = db.patients.find(x => x.id === id); if (!p) return;
-      printBox.innerHTML = `<h2 class="text-xl font-extrabold border-b pb-2">${esc(db.settings.clinic)}</h2><p class="text-xs text-slate-600 mb-3">${esc(db.settings.doctor)} • ${esc(db.settings.address || '')}</p><p class="text-xs"><b>Token #${p.token}</b> | ${esc(p.name)} | ${p.date}</p><p class="text-xs mt-1"><b>Diagnosis:</b> ${esc(p.diag || '-')}</p><pre class="bg-slate-50 p-3 rounded border mt-2 text-xs whitespace-pre-wrap">${esc(p.rx || 'No Rx')}</pre><p class="text-xs mt-2"><b>Advice:</b> ${esc(p.advice || '-')}</p><p class="text-sm font-extrabold mt-3 text-right">Total: ₹${p.total} (${p.payMode})</p>`;
-      printModal.classList.remove('hidden'); printModal.classList.add('flex');
+      const p = db.patients.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('printBox').innerHTML = `
+        <h2 class="text-xl font-extrabold border-b pb-2">${esc(db.settings.clinic)}</h2>
+        <p class="text-xs text-slate-600 mb-3">${esc(db.settings.doctor)}</p>
+        <p class="text-xs"><b>Token #${p.token}</b> | ${esc(p.name)} | ${p.date}</p>
+        <p class="text-xs mt-1"><b>Diagnosis:</b> ${esc(p.diag || '-')}</p>
+        <pre class="bg-slate-50 p-3 rounded border mt-2 text-xs whitespace-pre-wrap">${esc(p.rx || 'No Rx')}</pre>
+        <p class="text-xs mt-2"><b>Advice:</b> ${esc(p.advice || '-')}</p>
+        <p class="text-sm font-extrabold mt-3 text-right">Total: ₹${p.total} (${p.payMode})</p>
+      `;
+      document.getElementById('printModal').classList.remove('hidden');
+      document.getElementById('printModal').classList.add('flex');
     }
-    function closePrintModal() { printModal.classList.add('hidden'); printModal.classList.remove('flex'); }
+
+    function closePrintModal() {
+      document.getElementById('printModal').classList.add('hidden');
+      document.getElementById('printModal').classList.remove('flex');
+    }
 
     function exportCSV() {
-      const rows = ['Token,Date,Name,Mobile,Diagnosis,Total,Status'].concat(db.patients.map(p => [p.token, p.date, `"${p.name}"`, p.mobile, `"${p.diag || ''}"`, p.total, p.status].join(',')));
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = `opd_${today()}.csv`; a.click();
+      const rows = ['Token,Date,Name,Mobile,Diagnosis,Total,Status'].concat(
+        db.patients.map(p => [p.token, p.date, `"${p.name}"`, p.mobile, `"${p.diag || ''}"`, p.total, p.status].join(','))
+      );
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+      a.download = `opd_${today()}.csv`;
+      a.click();
     }
-    function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' })); a.download = `backup_${today()}.json`; a.click(); }
+
+    function exportJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+      a.download = `backup_${today()}.json`;
+      a.click();
+    }
+
     function importJSON(e) {
-      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
       r.onload = () => {
         try {
-          const d = JSON.parse(r.result), keepMaster = db.settings.masterPin;
+          const d = JSON.parse(r.result);
+          const keepMaster = db.settings.masterPin;
           db = { ...DEFAULT_DATA(), ...d, settings: { ...DEFAULT_DATA().settings, ...(d.settings || {}), masterPin: keepMaster } };
-          saveDB(); renderAll(); alert('Imported');
+          saveDB();
+          renderAll();
+          alert('Imported');
         } catch { alert('Invalid JSON'); }
       };
       r.readAsText(f);
     }
-    function resetAllData() { if (!confirm('Reset all demo data?')) return; db = DEFAULT_DATA(); saveDB(); renderAll(); }
+
+    function resetAllData() {
+      if (!confirm('Reset all demo data?')) return;
+      db = DEFAULT_DATA();
+      saveDB();
+      renderAll();
+    }
+
     function renderAll() { renderHeader(); renderStats(); renderQueue(); renderMeds(); }
-    renderAll(); verifyOnlinePackage(false);
+    renderAll();
   </script>
 </body>
 </html>
+
