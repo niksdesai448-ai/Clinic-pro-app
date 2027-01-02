@@ -6,8 +6,6 @@
   <title>Clinic OPD + Rx + Pharmacy + Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    .dnd-over { outline: 2px dashed #0d9488 !important; background-color: #f0fdfa !important; transform: scale(1.01); }
-    .dnd-dragging { opacity: 0.5; }
     @media print {
       body * { visibility: hidden; }
       #printBox, #printBox * { visibility: visible; }
@@ -49,14 +47,6 @@
         <div class="bg-white p-3.5 rounded-2xl border"><div class="text-xs text-slate-500">Collection ₹</div><div id="stPaid" class="text-2xl font-extrabold text-teal-700">₹0</div></div>
       </div>
 
-      <!-- Drag & Drop Status Zones for OPD Cards -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-extrabold">
-        <div data-drop-status="waiting" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'waiting')" class="bg-amber-50 border-2 border-dashed border-amber-300 rounded-xl p-2.5 text-center text-amber-900">📥 Drop: Waiting</div>
-        <div data-drop-status="sent" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'sent')" class="bg-indigo-50 border-2 border-dashed border-indigo-300 rounded-xl p-2.5 text-center text-indigo-900">📥 Drop: In Queue</div>
-        <div data-drop-status="cabin" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'cabin')" class="bg-fuchsia-50 border-2 border-dashed border-fuchsia-300 rounded-xl p-2.5 text-center text-fuchsia-900">📥 Drop: In Cabin</div>
-        <div data-drop-status="done" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'done')" class="bg-emerald-50 border-2 border-dashed border-emerald-300 rounded-xl p-2.5 text-center text-emerald-900">📥 Drop: Completed</div>
-      </div>
-
       <div class="flex flex-wrap gap-2">
         <input id="qOpd" oninput="renderQueue()" placeholder="Search name or mobile..." class="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl bg-white border text-sm" />
         <button onclick="openPatientModal()" class="px-5 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-bold">+ New Token</button>
@@ -66,22 +56,13 @@
     </section>
 
     <section id="tab-pharmacy" class="hidden space-y-4">
-      <form onsubmit="addMedicine(event)" class="bg-white p-4 rounded-2xl border grid grid-cols-2 md:grid-cols-7 gap-2">
+      <form onsubmit="addMedicine(event)" class="bg-white p-4 rounded-2xl border grid grid-cols-2 md:grid-cols-6 gap-2">
         <input id="mName" required placeholder="Medicine Name" class="px-3 py-2 border rounded-xl text-sm col-span-2" />
         <input id="mDose" placeholder="500mg" class="px-3 py-2 border rounded-xl text-sm" />
-        <select id="mCat" class="px-2 py-2 border rounded-xl text-sm font-semibold">
-          <option value="Allopathy">Allopathy</option>
-          <option value="Ayurvedic">Ayurvedic</option>
-          <option value="Surgical">Surgical/OTC</option>
-        </select>
         <input id="mPrice" type="number" min="0" value="10" placeholder="Rate ₹" class="px-3 py-2 border rounded-xl text-sm" />
         <input id="mStock" type="number" min="0" value="25" placeholder="Stock" class="px-3 py-2 border rounded-xl text-sm" />
         <button class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold">+ Add / Merge</button>
       </form>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <input id="qPharm" oninput="renderMeds()" placeholder="Search medicine or category..." class="px-3.5 py-2 rounded-xl bg-white border text-xs w-64" />
-        <button type="button" onclick="mergeFullCatalog()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Load Full 120+ Allopathy & Ayurvedic Meds</button>
-      </div>
       <div id="medGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
     </section>
 
@@ -127,25 +108,11 @@
         </div>
 
         <div id="docBox" class="border-t pt-3 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-teal-800">Doctor Prescription & Drag-Drop Pharmacy Bill</div>
-            <div class="flex flex-wrap gap-1 text-[11px] font-bold">
-              <button type="button" onclick="setRxCat('ALL')" id="catBtn-ALL" class="px-2 py-0.5 rounded bg-slate-900 text-white">All</button>
-              <button type="button" onclick="setRxCat('Allopathy')" id="catBtn-Allopathy" class="px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-900">Allopathy</button>
-              <button type="button" onclick="setRxCat('Ayurvedic')" id="catBtn-Ayurvedic" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900">Ayurvedic</button>
-              <button type="button" onclick="setRxCat('Surgical')" id="catBtn-Surgical" class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-900">Surgical</button>
-            </div>
-          </div>
+          <div class="text-xs font-extrabold text-teal-800">Doctor Prescription & Pharmacy Bill</div>
           <input id="pDiag" data-doc placeholder="Diagnosis" class="w-full px-3 py-2 border rounded-xl text-sm" />
-          <input id="rxSearch" data-doc oninput="renderRxChips()" placeholder="Search medicine (e.g. Dolo, Ashwagandha, Pan-D, Pancharishta)..." class="w-full px-3 py-1.5 bg-slate-50 border rounded-xl text-xs" />
-          <div id="rxChips" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 bg-slate-50 rounded-xl border"></div>
-
-          <div id="rxDropTarget" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropMedToRx(event)" class="border-2 border-dashed border-teal-400 rounded-xl p-2.5 space-y-2 bg-teal-50/40">
-            <div class="text-[11px] font-extrabold text-teal-900">⬇️ Drag & Drop any medicine here (or tap above)</div>
-            <textarea id="pRx" data-doc rows="3" placeholder="Prescription..." class="w-full p-3 bg-white border rounded-xl text-sm"></textarea>
-            <div id="selectedMeds" class="space-y-1 text-xs"></div>
-          </div>
-
+          <div id="rxChips" class="flex flex-wrap gap-1.5"></div>
+          <textarea id="pRx" data-doc rows="3" placeholder="Prescription..." class="w-full p-3 border rounded-xl text-sm"></textarea>
+          <div id="selectedMeds" class="space-y-1 text-xs"></div>
           <div class="flex justify-between text-xs font-extrabold bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
             <span>Med Bill: ₹<span id="medBillView">0</span></span>
             <span>Grand Total: ₹<span id="grandTotalView">200</span></span>
@@ -209,68 +176,6 @@
     const today = () => new Date().toISOString().split('T')[0];
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
-    // Complete Medical-Line Catalogue (~125 items: Allopathy + Ayurvedic + Surgical/Diagnostics)
-    const FULL_MED_CATALOG = [
-      // Allopathy - Fever, Pain & Anti-inflammatory
-      ['Paracetamol', '500mg', 'Allopathy', 10, 50], ['Dolo 650', '650mg', 'Allopathy', 15, 60], ['Crocin Advance', '500mg', 'Allopathy', 12, 45],
-      ['Calpol Syrup', '250mg/5ml', 'Allopathy', 45, 25], ['Ibuprofen', '400mg', 'Allopathy', 9, 40], ['Combiflam', '400/325mg', 'Allopathy', 18, 40],
-      ['Aceclofenac + Paracetamol', '100/325mg', 'Allopathy', 16, 40], ['Zerodol-SP', 'Tab', 'Allopathy', 28, 35], ['Diclofenac Sodium', '50mg', 'Allopathy', 12, 35],
-      ['Diclofenac Gel', '30g', 'Allopathy', 55, 20], ['Etoricoxib', '90mg', 'Allopathy', 26, 25], ['Mefenamic Acid + Dicyclomine', '250/10mg', 'Allopathy', 18, 30],
-      ['Tramadol + Paracetamol', '37.5/325mg', 'Allopathy', 32, 20], ['Serratiopeptidase', '10mg', 'Allopathy', 20, 25],
-      // Allopathy - Antibiotics & Antivirals
-      ['Azithromycin', '500mg', 'Allopathy', 35, 30], ['Azithromycin', '250mg', 'Allopathy', 22, 25], ['Amoxicillin + Clavulanate', '625mg', 'Allopathy', 42, 35],
-      ['Augmentin Duo', '625mg', 'Allopathy', 48, 30], ['Cefixime', '200mg', 'Allopathy', 38, 30], ['Cefpodoxime Proxetil', '200mg', 'Allopathy', 44, 25],
-      ['Cefuroxime Axetil', '500mg', 'Allopathy', 65, 20], ['Ciprofloxacin', '500mg', 'Allopathy', 18, 35], ['Levofloxacin', '500mg', 'Allopathy', 24, 30],
-      ['Ofloxacin + Ornidazole', '200/500mg', 'Allopathy', 25, 35], ['Metronidazole', '400mg', 'Allopathy', 10, 40], ['Doxycycline', '100mg', 'Allopathy', 16, 30],
-      ['Albendazole', '400mg', 'Allopathy', 14, 35], ['Ivermectin', '12mg', 'Allopathy', 22, 25], ['Fluconazole', '150mg', 'Allopathy', 20, 25],
-      ['Acyclovir', '400mg', 'Allopathy', 34, 20],
-      // Allopathy - Gastro & Acidity
-      ['Pantoprazole', '40mg', 'Allopathy', 18, 50], ['Pan-D', '40/30mg', 'Allopathy', 24, 45], ['Omeprazole', '20mg', 'Allopathy', 12, 40],
-      ['Rabeprazole + Domperidone', '20/30mg', 'Allopathy', 22, 35], ['Esomeprazole', '40mg', 'Allopathy', 25, 30], ['Ranitidine', '150mg', 'Allopathy', 9, 40],
-      ['Sucralfate Suspension', '200ml', 'Allopathy', 115, 18], ['Digene Gel', '200ml', 'Allopathy', 95, 20], ['Ondansetron', '4mg', 'Allopathy', 12, 40],
-      ['Domperidone', '10mg', 'Allopathy', 10, 35], ['Loperamide', '2mg', 'Allopathy', 8, 30], ['Lactulose Solution', '100ml', 'Allopathy', 110, 15],
-      // Allopathy - Allergy, Cold, Cough & Asthma
-      ['Cetirizine', '10mg', 'Allopathy', 8, 50], ['Levocetirizine', '5mg', 'Allopathy', 10, 45], ['Montelukast + Levocetirizine', '10/5mg', 'Allopathy', 28, 35],
-      ['Fexofenadine', '120mg', 'Allopathy', 24, 30], ['Sinarest', 'Tab', 'Allopathy', 14, 45], ['Ambroxol + Guaifenesin Syrup', '100ml', 'Allopathy', 78, 25],
-      ['Dextromethorphan Cough Syrup', '100ml', 'Allopathy', 85, 25], ['Salbutamol Inhaler', '100mcg', 'Allopathy', 145, 12], ['Budesonide Respules', '0.5mg', 'Allopathy', 32, 25],
-      ['Xylometazoline Nasal Drops', '10ml', 'Allopathy', 65, 20],
-      // Allopathy - Cardiac, BP, Diabetes & Neuro
-      ['Metformin', '500mg', 'Allopathy', 10, 60], ['Glimepiride', '2mg', 'Allopathy', 16, 40], ['Teneligliptin', '20mg', 'Allopathy', 28, 30],
-      ['Telmisartan', '40mg', 'Allopathy', 24, 45], ['Amlodipine', '5mg', 'Allopathy', 11, 50], ['Losartan', '50mg', 'Allopathy', 18, 35],
-      ['Metoprolol', '25mg', 'Allopathy', 16, 30], ['Atorvastatin', '10mg', 'Allopathy', 18, 45], ['Rosuvastatin', '10mg', 'Allopathy', 25, 35],
-      ['Aspirin (Ecosprin)', '75mg', 'Allopathy', 7, 50], ['Clopidogrel', '75mg', 'Allopathy', 20, 35], ['Betahistine', '16mg', 'Allopathy', 22, 25],
-      // Allopathy - Vitamins, Ointments, Drops & Injections
-      ['Vitamin B-Complex (Becosules)', 'Cap', 'Allopathy', 14, 50], ['Vitamin D3', '60000 IU', 'Allopathy', 35, 30], ['Calcium + Vitamin D3', 'Tab', 'Allopathy', 18, 45],
-      ['Iron + Folic Acid', 'Tab', 'Allopathy', 9, 50], ['Zinc Sulphate', '20mg', 'Allopathy', 10, 40], ['Mupirocin Ointment', '5g', 'Allopathy', 95, 15],
-      ['Clotrimazole Cream', '15g', 'Allopathy', 55, 20], ['Calamine Lotion', '100ml', 'Allopathy', 75, 18], ['Ciprofloxacin Eye/Ear Drops', '10ml', 'Allopathy', 28, 25],
-      ['Ceftriaxone Injection', '1g', 'Allopathy', 75, 15], ['Diclofenac Injection', '3ml', 'Allopathy', 25, 25], ['Pantoprazole IV Injection', '40mg', 'Allopathy', 55, 20],
-      ['Insulin Glargine', '100IU', 'Allopathy', 420, 8], ['Dextrose 5% / NS IV', '500ml', 'Allopathy', 60, 20],
-
-      // Ayurvedic - Churna, Vati, Guggulu, Asava/Arishta, Taila, Ghrita & Proprietary
-      ['Ashwagandha Churna', '100g', 'Ayurvedic', 95, 25], ['Triphala Churna', '100g', 'Ayurvedic', 75, 30], ['Avipattikar Churna', '100g', 'Ayurvedic', 85, 25],
-      ['Hingwastak Churna', '100g', 'Ayurvedic', 80, 20], ['Sitopaladi Churna', '60g', 'Ayurvedic', 90, 25], ['Talisadi Churna', '60g', 'Ayurvedic', 95, 20],
-      ['Lavan Bhaskar Churna', '100g', 'Ayurvedic', 80, 20], ['Pushyanug Churna', '60g', 'Ayurvedic', 90, 18],
-      ['Sudarshan Ghan Vati', '60 Tab', 'Ayurvedic', 75, 35], ['Arogyavardhini Vati', '60 Tab', 'Ayurvedic', 85, 30], ['Chandraprabha Vati', '60 Tab', 'Ayurvedic', 80, 30],
-      ['Sanjivani Vati', '60 Tab', 'Ayurvedic', 65, 30], ['Mahashankh Vati', '60 Tab', 'Ayurvedic', 70, 25], ['Brahmi Vati', '60 Tab', 'Ayurvedic', 95, 20],
-      ['Giloy Ghanvati', '60 Tab', 'Ayurvedic', 80, 35], ['Kutajghan Vati', '60 Tab', 'Ayurvedic', 85, 25], ['Chitrakadi Vati', '60 Tab', 'Ayurvedic', 70, 25],
-      ['Kaishore Guggulu', '60 Tab', 'Ayurvedic', 90, 25], ['Yograj Guggulu', '60 Tab', 'Ayurvedic', 95, 25], ['Mahayograj Guggulu', '60 Tab', 'Ayurvedic', 125, 20],
-      ['Kanchnar Guggulu', '60 Tab', 'Ayurvedic', 85, 25], ['Triphala Guggulu', '60 Tab', 'Ayurvedic', 80, 25], ['Gokshuradi Guggulu', '60 Tab', 'Ayurvedic', 90, 25],
-      ['Dashmularishta', '450ml', 'Ayurvedic', 135, 15], ['Ashokarishta', '450ml', 'Ayurvedic', 125, 15], ['Abhayarishta', '450ml', 'Ayurvedic', 120, 15],
-      ['Kutajarishta', '450ml', 'Ayurvedic', 130, 15], ['Pancharishta', '450ml', 'Ayurvedic', 140, 20], ['Arjunarishta', '450ml', 'Ayurvedic', 135, 15],
-      ['Saraswatarishta', '450ml', 'Ayurvedic', 150, 12], ['Drakshasava', '450ml', 'Ayurvedic', 130, 15], ['Kumariasava', '450ml', 'Ayurvedic', 125, 15],
-      ['Punarnavarishta', '450ml', 'Ayurvedic', 135, 15], ['Mahanarayan Taila', '100ml', 'Ayurvedic', 165, 15], ['Pinda Taila', '100ml', 'Ayurvedic', 155, 12],
-      ['Jatyadi Taila', '100ml', 'Ayurvedic', 140, 15], ['Anu Taila', '10ml', 'Ayurvedic', 65, 20], ['Brahmi Ghrita', '100g', 'Ayurvedic', 210, 10],
-      ['Panchatikta Ghrita', '100g', 'Ayurvedic', 225, 10], ['Mahasudarshan Kwath', '100g', 'Ayurvedic', 95, 18], ['Punarnavadi Kwath', '100g', 'Ayurvedic', 90, 18],
-      ['Chyawanprash Avaleha', '500g', 'Ayurvedic', 240, 15], ['Liv.52 DS Syrup', '200ml', 'Ayurvedic', 155, 22], ['Neem Capsules', '60 Cap', 'Ayurvedic', 150, 18],
-
-      // Surgical, OTC & Diagnostics
-      ['ORS Electrolyte Pouch', '21.8g', 'Surgical', 20, 60], ['Betadine Solution', '100ml', 'Surgical', 85, 20], ['Hydrogen Peroxide', '100ml', 'Surgical', 35, 20],
-      ['Sterile Gauze Pad', 'Pack', 'Surgical', 25, 45], ['Cotton Roll Absorbent', '100g', 'Surgical', 45, 30], ['Micropore Surgical Tape', 'Roll', 'Surgical', 55, 30],
-      ['Crepe Bandage', '4 inch', 'Surgical', 95, 20], ['Disposable Syringe 5ml', 'Pc', 'Surgical', 8, 80], ['IV Cannula 20G', 'Pc', 'Surgical', 45, 30],
-      ['Band-Aid Washproof', 'Pc', 'Surgical', 4, 100], ['Glucometer Test Strips', 'Pack', 'Surgical', 180, 12], ['Nebulization Session', 'Service', 'Surgical', 100, 99],
-      ['Dressing & Wound Care', 'Service', 'Surgical', 150, 99], ['ECG Checkup', 'Test', 'Surgical', 250, 99], ['CBC Blood Test', 'Test', 'Surgical', 350, 99]
-    ];
-
     const DEFAULT_DATA = () => ({
       role: 'staff',
       settings: {
@@ -283,7 +188,11 @@
         expiry: '2027-12-31',
         revoked: false
       },
-      medicines: FULL_MED_CATALOG.map((m, i) => ({ id: 'm' + (i + 1), name: m[0], dose: m[1], cat: m[2], price: m[3], stock: m[4] })),
+      medicines: [
+        { id: 'm1', name: 'Paracetamol', dose: '500mg', price: 10, stock: 40 },
+        { id: 'm2', name: 'Azithromycin', dose: '500mg', price: 35, stock: 12 },
+        { id: 'm3', name: 'Pantoprazole', dose: '40mg', price: 18, stock: 6 }
+      ],
       patients: [
         { id: 'p1', token: 1, date: today(), name: 'Rameshbhai', mobile: '9825011111', age: 42, gender: 'Male', fee: 200, payMode: 'UPI', bp: '120/80', temp: '99F', weight: '70', complaint: 'Fever', diag: 'Viral Fever', rx: 'Paracetamol 500mg 1-0-1', advice: 'Rest & fluids', meds: [], medBill: 0, total: 200, status: 'done', deducted: true }
       ]
@@ -292,104 +201,17 @@
     let db = loadDB();
     let draftMeds = [];
     let masterUnlocked = false;
-    let rxCatFilter = 'ALL';
-    let dndData = null;
 
     function loadDB() {
       try {
         const raw = JSON.parse(localStorage.getItem(KEY));
-        if (raw && raw.settings && Array.isArray(raw.patients) && Array.isArray(raw.medicines)) {
-          // Auto-upgrade if only the old 3 demo medicines exist
-          if (raw.medicines.length <= 3) {
-            const existingNames = new Set(raw.medicines.map(m => m.name.toLowerCase()));
-            FULL_MED_CATALOG.forEach((m, i) => {
-              if (!existingNames.has(m[0].toLowerCase())) {
-                raw.medicines.push({ id: 'm_cat_' + i, name: m[0], dose: m[1], cat: m[2], price: m[3], stock: m[4] });
-              }
-            });
-            localStorage.setItem(KEY, JSON.stringify(raw));
-          }
-          return raw;
-        }
+        if (raw && raw.settings && Array.isArray(raw.patients) && Array.isArray(raw.medicines)) return raw;
       } catch {}
       const init = DEFAULT_DATA();
       localStorage.setItem(KEY, JSON.stringify(init));
       return init;
     }
     function saveDB() { localStorage.setItem(KEY, JSON.stringify(db)); }
-
-    function mergeFullCatalog() {
-      const existingNames = new Set(db.medicines.map(m => m.name.toLowerCase()));
-      let added = 0;
-      FULL_MED_CATALOG.forEach((m, i) => {
-        if (!existingNames.has(m[0].toLowerCase())) {
-          db.medicines.push({ id: 'm_' + Date.now() + '_' + i, name: m[0], dose: m[1], cat: m[2], price: m[3], stock: m[4] });
-          added++;
-        }
-      });
-      saveDB();
-      renderAll();
-      alert(added ? `${added} Allopathy & Ayurvedic medicines loaded!` : 'Full catalog already loaded!');
-    }
-
-    // Universal Drag & Drop + Touch Drag Support
-    function dndStart(e, payload) {
-      dndData = payload;
-      if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', JSON.stringify(payload));
-      }
-      e.currentTarget.classList.add('dnd-dragging');
-    }
-    function dndEnd(e) {
-      e.currentTarget.classList.remove('dnd-dragging');
-      document.querySelectorAll('.dnd-over').forEach(el => el.classList.remove('dnd-over'));
-    }
-    function dndOver(e) {
-      e.preventDefault();
-      e.currentTarget.classList.add('dnd-over');
-    }
-    function dndLeave(e) {
-      e.currentTarget.classList.remove('dnd-over');
-    }
-    function dndDropStatus(e, newStatus) {
-      e.preventDefault(); dndLeave(e);
-      if (!checkLicenseGuard() || dndData?.type !== 'patient') return;
-      const p = db.patients.find(x => x.id === dndData.id);
-      if (p) { p.status = newStatus; saveDB(); renderAll(); }
-    }
-    function dndDropPatientReorder(e, targetId) {
-      e.preventDefault(); dndLeave(e);
-      if (dndData?.type !== 'patient' || dndData.id === targetId) return;
-      const from = db.patients.findIndex(x => x.id === dndData.id);
-      const to = db.patients.findIndex(x => x.id === targetId);
-      if (from < 0 || to < 0) return;
-      const [moved] = db.patients.splice(from, 1);
-      db.patients.splice(to, 0, moved);
-      saveDB(); renderQueue();
-    }
-    function dndDropMedToRx(e) {
-      e.preventDefault(); dndLeave(e);
-      if (db.role !== 'doctor') return alert('Switch to Doctor (2222)');
-      if (dndData?.type === 'rxChip') addDraftMed(dndData.id);
-    }
-    function dndDropDraftReorder(e, targetIdx) {
-      e.preventDefault(); dndLeave(e);
-      if (dndData?.type !== 'draftMed' || dndData.idx === targetIdx) return;
-      const [moved] = draftMeds.splice(dndData.idx, 1);
-      draftMeds.splice(targetIdx, 0, moved);
-      renderDraftMeds();
-    }
-    function dndDropMedReorder(e, targetId) {
-      e.preventDefault(); dndLeave(e);
-      if (dndData?.type !== 'pharmMed' || dndData.id === targetId) return;
-      const from = db.medicines.findIndex(x => x.id === dndData.id);
-      const to = db.medicines.findIndex(x => x.id === targetId);
-      if (from < 0 || to < 0) return;
-      const [moved] = db.medicines.splice(from, 1);
-      db.medicines.splice(to, 0, moved);
-      saveDB(); renderMeds();
-    }
 
     function isLicenseValid() {
       if (db.settings.revoked) return 'License revoked by Admin.';
@@ -440,7 +262,7 @@
     function renderStats() {
       const list = db.patients.filter(p => p.date === today());
       document.getElementById('stTotal').textContent = list.length;
-      document.getElementById('stQueue').textContent = list.filter(p => p.status === 'sent' || p.status === 'cabin').length;
+      document.getElementById('stQueue').textContent = list.filter(p => p.status === 'sent').length;
       document.getElementById('stDone').textContent = list.filter(p => p.status === 'done').length;
       document.getElementById('stPaid').textContent = '₹' + list.reduce((s, p) => s + Number(p.total || 0), 0);
     }
@@ -449,13 +271,13 @@
       const q = (document.getElementById('qOpd').value || '').trim().toLowerCase();
       const list = db.patients.filter(p => p.date === today() && (!q || p.name.toLowerCase().includes(q) || (p.mobile || '').includes(q)));
       document.getElementById('queueGrid').innerHTML = list.map(p => `
-        <div draggable="true" ondragstart="dndStart(event,{type:'patient',id:'${p.id}'})" ondragend="dndEnd(event)" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropPatientReorder(event,'${p.id}')" class="bg-white p-4 rounded-2xl border space-y-2 cursor-grab active:cursor-grabbing">
+        <div class="bg-white p-4 rounded-2xl border space-y-2">
           <div class="flex justify-between items-start">
             <div>
-              <div class="font-extrabold text-sm">⠿ #${p.token} • ${esc(p.name)}</div>
+              <div class="font-extrabold text-sm">#${p.token} • ${esc(p.name)}</div>
               <div class="text-xs text-slate-500">${esc(p.mobile || '-')} • ${esc(p.complaint || '-')}</div>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'done' ? 'bg-emerald-100 text-emerald-800' : p.status === 'sent' ? 'bg-indigo-100 text-indigo-800' : p.status === 'cabin' ? 'bg-fuchsia-100 text-fuchsia-800' : 'bg-amber-100 text-amber-800'}">${p.status}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'done' ? 'bg-emerald-100 text-emerald-800' : p.status === 'sent' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">${p.status}</span>
           </div>
           ${p.rx ? `<div class="text-xs bg-slate-50 p-2 rounded-lg border whitespace-pre-wrap">${esc(p.rx)}</div>` : ''}
           <div class="flex flex-wrap gap-1.5 pt-1">
@@ -488,20 +310,11 @@
       renderAll();
     }
 
-    function setRxCat(cat) {
-      rxCatFilter = cat;
-      ['ALL', 'Allopathy', 'Ayurvedic', 'Surgical'].forEach(c => {
-        const el = document.getElementById('catBtn-' + c);
-        if (el) el.className = c === cat ? 'px-2 py-0.5 rounded bg-slate-900 text-white' : 'px-2 py-0.5 rounded bg-slate-100 border text-slate-800';
-      });
-      renderRxChips();
-    }
-
     function openPatientModal(id = null) {
       if (!checkLicenseGuard()) return;
       const isDoc = db.role === 'doctor';
       draftMeds = [];
-      ['pId','pName','pMobile','pAge','pBP','pTemp','pWeight','pComplaint','pDiag','pRx','pAdvice','rxSearch'].forEach(k => document.getElementById(k).value = '');
+      ['pId','pName','pMobile','pAge','pBP','pTemp','pWeight','pComplaint','pDiag','pRx','pAdvice'].forEach(k => document.getElementById(k).value = '');
       document.getElementById('pGender').value = 'Male';
       document.getElementById('pFee').value = 200;
       document.getElementById('pPayMode').value = 'Cash';
@@ -522,7 +335,7 @@
       document.querySelectorAll('[data-doc]').forEach(el => el.disabled = !isDoc);
       document.getElementById('btnSavePatient').textContent = isDoc ? 'Complete Rx & Deduct Stock' : 'Save Token';
       document.getElementById('btnSendDoc').classList.toggle('hidden', isDoc);
-      setRxCat('ALL');
+      renderRxChips();
       renderDraftMeds();
       document.getElementById('patientModal').classList.remove('hidden');
       document.getElementById('patientModal').classList.add('flex');
@@ -535,11 +348,9 @@
 
     function renderRxChips() {
       const isDoc = db.role === 'doctor';
-      const q = (document.getElementById('rxSearch')?.value || '').trim().toLowerCase();
-      const rows = db.medicines.filter(m => (rxCatFilter === 'ALL' || (m.cat || 'Allopathy') === rxCatFilter) && (!q || m.name.toLowerCase().includes(q) || (m.cat || '').toLowerCase().includes(q)));
-      document.getElementById('rxChips').innerHTML = rows.map(m => `
-        <button type="button" draggable="${isDoc}" ondragstart="dndStart(event,{type:'rxChip',id:'${m.id}'})" ondragend="dndEnd(event)" ${isDoc ? '' : 'disabled'} onclick="addDraftMed('${m.id}')" class="px-2.5 py-1 rounded-full border text-xs font-semibold cursor-grab ${m.cat === 'Ayurvedic' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : m.cat === 'Surgical' ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-teal-50 border-teal-200 text-teal-900'} ${isDoc ? '' : 'opacity-50'}">
-          ⠿ + ${esc(m.name)} (₹${m.price} • Stk:${m.stock})
+      document.getElementById('rxChips').innerHTML = db.medicines.map(m => `
+        <button type="button" ${isDoc ? '' : 'disabled'} onclick="addDraftMed('${m.id}')" class="px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-xs font-semibold ${isDoc ? '' : 'opacity-50'}">
+          + ${esc(m.name)} (₹${m.price} • Stk:${m.stock})
         </button>
       `).join('');
     }
@@ -561,8 +372,8 @@
 
     function renderDraftMeds() {
       document.getElementById('selectedMeds').innerHTML = draftMeds.map((x, i) => `
-        <div draggable="true" ondragstart="dndStart(event,{type:'draftMed',idx:${i}})" ondragend="dndEnd(event)" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropDraftReorder(event,${i})" class="flex justify-between bg-white px-3 py-1.5 rounded-lg border cursor-grab">
-          <span>⠿ ${esc(x.name)} × ${x.qty}</span>
+        <div class="flex justify-between bg-slate-50 px-3 py-1.5 rounded-lg border">
+          <span>${esc(x.name)} × ${x.qty}</span>
           <span>₹${x.price * x.qty} <button type="button" onclick="draftMeds.splice(${i},1);renderDraftMeds()" class="ml-2 text-rose-600 font-bold">✕</button></span>
         </div>
       `).join('');
@@ -642,10 +453,9 @@
       const stock = Math.max(0, Number(mStock.value || 0));
       const price = Math.max(0, Number(mPrice.value || 0));
       const dose = mDose.value.trim() || '500mg';
-      const cat = mCat.value || 'Allopathy';
       const ex = db.medicines.find(m => m.name.toLowerCase() === name.toLowerCase());
-      if (ex) { ex.stock += stock; ex.price = price; ex.cat = cat; }
-      else db.medicines.unshift({ id: 'm_' + Date.now(), name, dose, cat, price, stock });
+      if (ex) { ex.stock += stock; ex.price = price; }
+      else db.medicines.unshift({ id: 'm_' + Date.now(), name, dose, price, stock });
       mName.value = ''; mDose.value = '';
       saveDB();
       renderAll();
@@ -660,12 +470,10 @@
     }
 
     function renderMeds() {
-      const q = (document.getElementById('qPharm')?.value || '').trim().toLowerCase();
-      const list = db.medicines.filter(m => !q || m.name.toLowerCase().includes(q) || (m.cat || '').toLowerCase().includes(q));
-      document.getElementById('medGrid').innerHTML = list.map(m => `
-        <div draggable="true" ondragstart="dndStart(event,{type:'pharmMed',id:'${m.id}'})" ondragend="dndEnd(event)" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropMedReorder(event,'${m.id}')" class="bg-white p-3.5 rounded-2xl border flex justify-between items-center cursor-grab active:cursor-grabbing">
+      document.getElementById('medGrid').innerHTML = db.medicines.map(m => `
+        <div class="bg-white p-3.5 rounded-2xl border flex justify-between items-center">
           <div>
-            <div class="font-bold text-sm">⠿ ${esc(m.name)} <span class="text-xs text-slate-500">(${esc(m.dose)} • ${esc(m.cat || 'Allopathy')})</span></div>
+            <div class="font-bold text-sm">${esc(m.name)} <span class="text-xs text-slate-500">(${esc(m.dose)})</span></div>
             <div class="text-xs text-slate-500">₹${m.price} • Stock: <b class="${m.stock <= 5 ? 'text-rose-600' : 'text-emerald-700'}">${m.stock}</b></div>
           </div>
           <div class="flex gap-1">
