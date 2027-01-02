@@ -6,6 +6,7 @@
   <title>Clinic OPD + Rx + Pharmacy + Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    .dnd-over { outline: 2px dashed #0d9488 !important; background-color: #f0fdfa !important; }
     @media print {
       body * { visibility: hidden; }
       #printBox, #printBox * { visibility: visible; }
@@ -47,6 +48,13 @@
         <div class="bg-white p-3.5 rounded-2xl border"><div class="text-xs text-slate-500">Collection ₹</div><div id="stPaid" class="text-2xl font-extrabold text-teal-700">₹0</div></div>
       </div>
 
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-extrabold">
+        <div ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'waiting')" class="bg-amber-50 border border-dashed border-amber-300 rounded-xl p-2 text-center text-amber-900">Drop: Waiting</div>
+        <div ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'sent')" class="bg-indigo-50 border border-dashed border-indigo-300 rounded-xl p-2 text-center text-indigo-900">Drop: Sent</div>
+        <div ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'cabin')" class="bg-fuchsia-50 border border-dashed border-fuchsia-300 rounded-xl p-2 text-center text-fuchsia-900">Drop: Cabin</div>
+        <div ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropStatus(event,'done')" class="bg-emerald-50 border border-dashed border-emerald-300 rounded-xl p-2 text-center text-emerald-900">Drop: Done</div>
+      </div>
+
       <div class="flex flex-wrap gap-2">
         <input id="qOpd" oninput="renderQueue()" placeholder="Search name or mobile..." class="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl bg-white border text-sm" />
         <button onclick="openPatientModal()" class="px-5 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-bold">+ New Token</button>
@@ -56,9 +64,14 @@
     </section>
 
     <section id="tab-pharmacy" class="hidden space-y-4">
-      <form onsubmit="addMedicine(event)" class="bg-white p-4 rounded-2xl border grid grid-cols-2 md:grid-cols-6 gap-2">
+      <form onsubmit="addMedicine(event)" class="bg-white p-4 rounded-2xl border grid grid-cols-2 md:grid-cols-7 gap-2">
         <input id="mName" required placeholder="Medicine Name" class="px-3 py-2 border rounded-xl text-sm col-span-2" />
         <input id="mDose" placeholder="500mg" class="px-3 py-2 border rounded-xl text-sm" />
+        <select id="mCat" class="px-2 py-2 border rounded-xl text-sm">
+          <option value="Allopathy">Allopathy</option>
+          <option value="Ayurvedic">Ayurvedic</option>
+          <option value="Surgical">Surgical</option>
+        </select>
         <input id="mPrice" type="number" min="0" value="10" placeholder="Rate ₹" class="px-3 py-2 border rounded-xl text-sm" />
         <input id="mStock" type="number" min="0" value="25" placeholder="Stock" class="px-3 py-2 border rounded-xl text-sm" />
         <button class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold">+ Add / Merge</button>
@@ -108,11 +121,23 @@
         </div>
 
         <div id="docBox" class="border-t pt-3 space-y-2">
-          <div class="text-xs font-extrabold text-teal-800">Doctor Prescription & Pharmacy Bill</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-teal-800">Doctor Prescription & Pharmacy Bill</div>
+            <div class="flex gap-1 text-[11px] font-bold">
+              <button type="button" onclick="setRxCat('ALL')" class="px-2 py-0.5 rounded bg-slate-900 text-white">All</button>
+              <button type="button" onclick="setRxCat('Allopathy')" class="px-2 py-0.5 rounded bg-teal-50 border border-teal-200">Allopathy</button>
+              <button type="button" onclick="setRxCat('Ayurvedic')" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">Ayurvedic</button>
+              <button type="button" onclick="setRxCat('Surgical')" class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200">Surgical</button>
+            </div>
+          </div>
           <input id="pDiag" data-doc placeholder="Diagnosis" class="w-full px-3 py-2 border rounded-xl text-sm" />
-          <div id="rxChips" class="flex flex-wrap gap-1.5"></div>
-          <textarea id="pRx" data-doc rows="3" placeholder="Prescription..." class="w-full p-3 border rounded-xl text-sm"></textarea>
-          <div id="selectedMeds" class="space-y-1 text-xs"></div>
+          <input id="rxSearch" data-doc oninput="renderRxChips()" placeholder="Search medicine..." class="w-full px-3 py-1.5 bg-slate-50 border rounded-xl text-xs" />
+          <div id="rxChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 bg-slate-50 rounded-xl border"></div>
+          <div ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropMedToRx(event)" class="border-2 border-dashed border-teal-300 rounded-xl p-2 space-y-1.5">
+            <div class="text-[11px] font-bold text-teal-900">Drag & Drop medicine here</div>
+            <textarea id="pRx" data-doc rows="3" placeholder="Prescription..." class="w-full p-3 border rounded-xl text-sm"></textarea>
+            <div id="selectedMeds" class="space-y-1 text-xs"></div>
+          </div>
           <div class="flex justify-between text-xs font-extrabold bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
             <span>Med Bill: ₹<span id="medBillView">0</span></span>
             <span>Grand Total: ₹<span id="grandTotalView">200</span></span>
@@ -176,6 +201,24 @@
     const today = () => new Date().toISOString().split('T')[0];
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
+    const MED_DATA = [
+      ['Paracetamol','500mg','Allopathy',10,40], ['Dolo 650','650mg','Allopathy',15,50], ['Azithromycin','500mg','Allopathy',35,12],
+      ['Amoxicillin+Clav','625mg','Allopathy',40,25], ['Cefixime','200mg','Allopathy',38,20], ['Pantoprazole','40mg','Allopathy',18,35],
+      ['Pan-D','40/30mg','Allopathy',22,30], ['Cetirizine','10mg','Allopathy',8,40], ['Montelukast+Levo','10/5mg','Allopathy',28,20],
+      ['Aceclofenac+Para','100/325mg','Allopathy',14,30], ['Metformin','500mg','Allopathy',10,45], ['Telmisartan','40mg','Allopathy',24,30],
+      ['Amlodipine','5mg','Allopathy',11,35], ['Atorvastatin','10mg','Allopathy',18,30], ['Ondansetron','4mg','Allopathy',12,25],
+      ['Ibuprofen','400mg','Allopathy',9,30], ['Ciprofloxacin','500mg','Allopathy',18,25], ['Levocetirizine','5mg','Allopathy',10,35],
+      ['Vitamin B-Complex','Cap','Allopathy',14,40], ['Calcium+D3','Tab','Allopathy',18,40], ['Salbutamol Inhaler','100mcg','Allopathy',145,10],
+      ['Ashwagandha Churna','100g','Ayurvedic',95,20], ['Triphala Churna','100g','Ayurvedic',75,25], ['Avipattikar Churna','100g','Ayurvedic',85,18],
+      ['Hingwastak Churna','100g','Ayurvedic',80,15], ['Sitopaladi Churna','60g','Ayurvedic',90,20], ['Sudarshan Ghan Vati','Tab','Ayurvedic',65,30],
+      ['Arogyavardhini Vati','Tab','Ayurvedic',70,25], ['Kaishore Guggulu','Tab','Ayurvedic',85,20], ['Yograj Guggulu','Tab','Ayurvedic',90,18],
+      ['Chandraprabha Vati','Tab','Ayurvedic',75,22], ['Giloy Ghanvati','Tab','Ayurvedic',70,30], ['Dashmularishta','450ml','Ayurvedic',135,12],
+      ['Ashokarishta','450ml','Ayurvedic',125,12], ['Pancharishta','450ml','Ayurvedic',140,15], ['Arjunarishta','450ml','Ayurvedic',135,12],
+      ['Mahanarayan Taila','100ml','Ayurvedic',165,12], ['Jatyadi Taila','100ml','Ayurvedic',140,12], ['Liv.52 Syrup','200ml','Ayurvedic',145,18],
+      ['Chyawanprash','500g','Ayurvedic',240,12], ['ORS Pouch','1L','Surgical',20,50], ['Betadine Solution','100ml','Surgical',85,15],
+      ['Sterile Gauze','Pack','Surgical',25,40], ['Syringe 5ml','Pc','Surgical',8,60], ['Crepe Bandage','4in','Surgical',95,20]
+    ];
+
     const DEFAULT_DATA = () => ({
       role: 'staff',
       settings: {
@@ -188,11 +231,7 @@
         expiry: '2027-12-31',
         revoked: false
       },
-      medicines: [
-        { id: 'm1', name: 'Paracetamol', dose: '500mg', price: 10, stock: 40 },
-        { id: 'm2', name: 'Azithromycin', dose: '500mg', price: 35, stock: 12 },
-        { id: 'm3', name: 'Pantoprazole', dose: '40mg', price: 18, stock: 6 }
-      ],
+      medicines: MED_DATA.map((m, i) => ({ id: 'm' + (i + 1), name: m[0], dose: m[1], cat: m[2], price: m[3], stock: m[4] })),
       patients: [
         { id: 'p1', token: 1, date: today(), name: 'Rameshbhai', mobile: '9825011111', age: 42, gender: 'Male', fee: 200, payMode: 'UPI', bp: '120/80', temp: '99F', weight: '70', complaint: 'Fever', diag: 'Viral Fever', rx: 'Paracetamol 500mg 1-0-1', advice: 'Rest & fluids', meds: [], medBill: 0, total: 200, status: 'done', deducted: true }
       ]
@@ -201,6 +240,8 @@
     let db = loadDB();
     let draftMeds = [];
     let masterUnlocked = false;
+    let rxCat = 'ALL';
+    let dndCtx = null;
 
     function loadDB() {
       try {
@@ -229,6 +270,41 @@
       }
       bar.classList.add('hidden');
       return true;
+    }
+
+    function dndOver(e) { e.preventDefault(); e.currentTarget.classList.add('dnd-over'); }
+    function dndLeave(e) { e.currentTarget.classList.remove('dnd-over'); }
+    function dndStart(e, ctx) { dndCtx = ctx; e.dataTransfer.setData('text/plain', JSON.stringify(ctx)); }
+    function dndDropStatus(e, status) {
+      e.preventDefault(); dndLeave(e);
+      if (!checkLicenseGuard() || dndCtx?.type !== 'patient') return;
+      const p = db.patients.find(x => x.id === dndCtx.id);
+      if (p) { p.status = status; saveDB(); renderAll(); }
+    }
+    function dndDropQueueOrder(e, targetId) {
+      e.preventDefault(); dndLeave(e);
+      if (dndCtx?.type !== 'patient' || dndCtx.id === targetId) return;
+      const from = db.patients.findIndex(x => x.id === dndCtx.id);
+      const to = db.patients.findIndex(x => x.id === targetId);
+      if (from < 0 || to < 0) return;
+      const [item] = db.patients.splice(from, 1);
+      db.patients.splice(to, 0, item);
+      saveDB(); renderQueue();
+    }
+    function dndDropMedToRx(e) {
+      e.preventDefault(); dndLeave(e);
+      if (db.role !== 'doctor') return alert('Switch to Doctor (2222)');
+      if (dndCtx?.type === 'med') addDraftMed(dndCtx.id);
+    }
+    function dndDropMedOrder(e, targetId) {
+      e.preventDefault(); dndLeave(e);
+      if (dndCtx?.type !== 'pharm' || dndCtx.id === targetId) return;
+      const from = db.medicines.findIndex(x => x.id === dndCtx.id);
+      const to = db.medicines.findIndex(x => x.id === targetId);
+      if (from < 0 || to < 0) return;
+      const [item] = db.medicines.splice(from, 1);
+      db.medicines.splice(to, 0, item);
+      saveDB(); renderMeds();
     }
 
     function setRole(role) {
@@ -262,7 +338,7 @@
     function renderStats() {
       const list = db.patients.filter(p => p.date === today());
       document.getElementById('stTotal').textContent = list.length;
-      document.getElementById('stQueue').textContent = list.filter(p => p.status === 'sent').length;
+      document.getElementById('stQueue').textContent = list.filter(p => p.status === 'sent' || p.status === 'cabin').length;
       document.getElementById('stDone').textContent = list.filter(p => p.status === 'done').length;
       document.getElementById('stPaid').textContent = '₹' + list.reduce((s, p) => s + Number(p.total || 0), 0);
     }
@@ -271,10 +347,10 @@
       const q = (document.getElementById('qOpd').value || '').trim().toLowerCase();
       const list = db.patients.filter(p => p.date === today() && (!q || p.name.toLowerCase().includes(q) || (p.mobile || '').includes(q)));
       document.getElementById('queueGrid').innerHTML = list.map(p => `
-        <div class="bg-white p-4 rounded-2xl border space-y-2">
+        <div draggable="true" ondragstart="dndStart(event,{type:'patient',id:'${p.id}'})" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropQueueOrder(event,'${p.id}')" class="bg-white p-4 rounded-2xl border space-y-2 cursor-grab">
           <div class="flex justify-between items-start">
             <div>
-              <div class="font-extrabold text-sm">#${p.token} • ${esc(p.name)}</div>
+              <div class="font-extrabold text-sm">⠿ #${p.token} • ${esc(p.name)}</div>
               <div class="text-xs text-slate-500">${esc(p.mobile || '-')} • ${esc(p.complaint || '-')}</div>
             </div>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'done' ? 'bg-emerald-100 text-emerald-800' : p.status === 'sent' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">${p.status}</span>
@@ -310,11 +386,13 @@
       renderAll();
     }
 
+    function setRxCat(cat) { rxCat = cat; renderRxChips(); }
+
     function openPatientModal(id = null) {
       if (!checkLicenseGuard()) return;
       const isDoc = db.role === 'doctor';
-      draftMeds = [];
-      ['pId','pName','pMobile','pAge','pBP','pTemp','pWeight','pComplaint','pDiag','pRx','pAdvice'].forEach(k => document.getElementById(k).value = '');
+      draftMeds = []; rxCat = 'ALL';
+      ['pId','pName','pMobile','pAge','pBP','pTemp','pWeight','pComplaint','pDiag','pRx','pAdvice','rxSearch'].forEach(k => document.getElementById(k).value = '');
       document.getElementById('pGender').value = 'Male';
       document.getElementById('pFee').value = 200;
       document.getElementById('pPayMode').value = 'Cash';
@@ -348,9 +426,11 @@
 
     function renderRxChips() {
       const isDoc = db.role === 'doctor';
-      document.getElementById('rxChips').innerHTML = db.medicines.map(m => `
-        <button type="button" ${isDoc ? '' : 'disabled'} onclick="addDraftMed('${m.id}')" class="px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-xs font-semibold ${isDoc ? '' : 'opacity-50'}">
-          + ${esc(m.name)} (₹${m.price} • Stk:${m.stock})
+      const q = (document.getElementById('rxSearch')?.value || '').trim().toLowerCase();
+      const rows = db.medicines.filter(m => (rxCat === 'ALL' || (m.cat || 'Allopathy') === rxCat) && (!q || m.name.toLowerCase().includes(q)));
+      document.getElementById('rxChips').innerHTML = rows.map(m => `
+        <button type="button" draggable="${isDoc}" ondragstart="dndStart(event,{type:'med',id:'${m.id}'})" ${isDoc ? '' : 'disabled'} onclick="addDraftMed('${m.id}')" class="px-2.5 py-1 rounded-full border text-xs font-semibold cursor-grab ${m.cat === 'Ayurvedic' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : m.cat === 'Surgical' ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-teal-50 border-teal-200 text-teal-900'} ${isDoc ? '' : 'opacity-50'}">
+          ⠿ + ${esc(m.name)} (₹${m.price} • Stk:${m.stock})
         </button>
       `).join('');
     }
@@ -453,9 +533,10 @@
       const stock = Math.max(0, Number(mStock.value || 0));
       const price = Math.max(0, Number(mPrice.value || 0));
       const dose = mDose.value.trim() || '500mg';
+      const cat = mCat.value || 'Allopathy';
       const ex = db.medicines.find(m => m.name.toLowerCase() === name.toLowerCase());
-      if (ex) { ex.stock += stock; ex.price = price; }
-      else db.medicines.unshift({ id: 'm_' + Date.now(), name, dose, price, stock });
+      if (ex) { ex.stock += stock; ex.price = price; ex.cat = cat; }
+      else db.medicines.unshift({ id: 'm_' + Date.now(), name, dose, cat, price, stock });
       mName.value = ''; mDose.value = '';
       saveDB();
       renderAll();
@@ -471,9 +552,9 @@
 
     function renderMeds() {
       document.getElementById('medGrid').innerHTML = db.medicines.map(m => `
-        <div class="bg-white p-3.5 rounded-2xl border flex justify-between items-center">
+        <div draggable="true" ondragstart="dndStart(event,{type:'pharm',id:'${m.id}'})" ondragover="dndOver(event)" ondragleave="dndLeave(event)" ondrop="dndDropMedOrder(event,'${m.id}')" class="bg-white p-3.5 rounded-2xl border flex justify-between items-center cursor-grab">
           <div>
-            <div class="font-bold text-sm">${esc(m.name)} <span class="text-xs text-slate-500">(${esc(m.dose)})</span></div>
+            <div class="font-bold text-sm">⠿ ${esc(m.name)} <span class="text-xs text-slate-500">(${esc(m.dose)} • ${esc(m.cat || 'Allopathy')})</span></div>
             <div class="text-xs text-slate-500">₹${m.price} • Stock: <b class="${m.stock <= 5 ? 'text-rose-600' : 'text-emerald-700'}">${m.stock}</b></div>
           </div>
           <div class="flex gap-1">
